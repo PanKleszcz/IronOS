@@ -3,7 +3,7 @@
 #include "main.hpp"
 #include "ui_drawing.hpp"
 
-#ifdef OLED_128x32
+#if defined(OLED_128x32) && !defined(LCD_160x80)
 extern osThreadId GUITaskHandle;
 extern osThreadId MOVTaskHandle;
 extern osThreadId PIDTaskHandle;

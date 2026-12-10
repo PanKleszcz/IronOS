@@ -1,6 +1,6 @@
 #include "ui_drawing.hpp"
 
-#ifdef OLED_128x32
+#if defined(OLED_128x32) && !defined(LCD_160x80)
 void ui_draw_temperature_change(void) {
 
   Display::setCursor(8, 4); // vertically centre the 24px large text (4px above/below)

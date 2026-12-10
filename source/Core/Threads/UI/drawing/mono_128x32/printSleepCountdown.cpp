@@ -1,6 +1,6 @@
 #include "Buttons.hpp"
 #include "OperatingModeUtilities.h"
-#ifdef OLED_128x32
+#if defined(OLED_128x32) && !defined(LCD_160x80)
 extern TickType_t lastMovementTime;
 #ifndef NO_SLEEP_MODE
 void printCountdownUntilSleep(int sleepThres) {

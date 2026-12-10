@@ -1,7 +1,7 @@
 #include "Buttons.hpp"
 #include "OperatingModeUtilities.h"
 #include "OperatingModes.h"
-#ifdef OLED_128x32
+#if defined(OLED_128x32) && !defined(LCD_160x80)
 bool warnUser(const char *warning, const ButtonState buttons) {
   Display::clearScreen();
   // Centre the warning on the panel instead of top-left aligning it.

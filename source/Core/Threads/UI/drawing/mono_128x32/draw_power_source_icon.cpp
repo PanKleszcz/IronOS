@@ -1,5 +1,5 @@
 #include "ui_drawing.hpp"
-#ifdef OLED_128x32
+#if defined(OLED_128x32) && !defined(LCD_160x80)
 void ui_draw_power_source_icon(void) {
   const int16_t xPos = Display::getCursorX();
 #if defined(POW_PD) || defined(POW_QC) || defined(POW_PD_EXT)
