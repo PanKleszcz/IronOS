@@ -22,6 +22,11 @@ static bool showInputVOptions(void);
 static void displayInputMinVRange(void);
 #endif /* POW_DC */
 
+#ifdef POW_CH224
+#include "CH224K.hpp"
+static void displayCH224Voltage(void);
+#endif /* POW_CH224 */
+
 #ifdef POW_QC
 static void displayQCInputV(void);
 #endif /* POW_QC */
@@ -284,6 +289,10 @@ const menuitem powerMenu[] = {
 #ifdef POW_QC
   /* Voltage input */
   {SETTINGS_DESC(SettingsItemIndex::QCMaxVoltage), nullptr, displayQCInputV, nullptr, SettingsOptions::QCIdealVoltage, SettingsItemIndex::QCMaxVoltage, 4},
+#endif
+#ifdef POW_CH224
+  /* Requested voltage */
+  {SETTINGS_DESC(SettingsItemIndex::QCMaxVoltage), nullptr, displayCH224Voltage, nullptr, SettingsOptions::QCIdealVoltage, SettingsItemIndex::QCMaxVoltage, 6},
 #endif
 #if defined(POW_PD) || POW_PD_EXT == 2
   /* PD timeout setup */
@@ -581,6 +590,19 @@ static void displayQCInputV(void) {
 }
 
 #endif /* POW_QC */
+
+#ifdef POW_CH224
+
+static void displayCH224Voltage(void) {
+  const uint16_t value = getSettingValue(SettingsOptions::QCIdealVoltage);
+  if (value >= CH224K::LEVEL_AUTO) {
+    printValue(translatedString(Tr->SettingAutoChar));
+  } else {
+    Display::printNumber(CH224K::levelVoltage(value), 2, FontStyle::LARGE);
+  }
+}
+
+#endif /* POW_CH224 */
 
 #if defined(POW_PD) || POW_PD_EXT == 2 /* POW_PD */
 

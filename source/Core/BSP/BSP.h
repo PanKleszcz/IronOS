@@ -126,6 +126,11 @@ void setStatusLED(const enum StatusLED state);
 
 void setBuzzer(bool on);
 
+#ifdef POW_CH224
+// Set the CH224K CFG2 and CFG3 pins, see CH224K.cpp
+void setCH224KPins(bool cfg2, bool cfg3);
+#endif
+
 // preStartChecks are run until they return 0
 // By the PID, after each ADC sample comes in
 // For example, on the MHP30 this is used to figure out the resistance of the hotplate

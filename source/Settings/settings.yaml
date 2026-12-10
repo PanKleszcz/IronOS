@@ -24,10 +24,10 @@ settings:
     max: 38
     min: 24
     name: MinVoltageCells
-  - default: 90
-    increment: 2
+  - default: QC_VOLTAGE_DEFAULT
+    increment: QC_VOLTAGE_STEP
     max: QC_VOLTAGE_MAX
-    min: 90
+    min: QC_VOLTAGE_MIN
     name: QCIdealVoltage
   - default: ORIENTATION_MODE
     increment: 1

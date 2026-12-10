@@ -279,7 +279,7 @@
       "id": "QCMaxVoltage",
       "maxLen": 8,
       "maxLen2": 15,
-      "include": ["POW_QC"],
+      "include": ["POW_QC", "POW_CH224"],
       "description": "This adjusts the maximum voltage the QC negotiation will adjust to. Does NOT affect USB-PD. Should be set safely based on the current rating of your power supply."
     },
     {
