@@ -1,5 +1,5 @@
 #include "ScrollMessage.hpp"
-#include "OLED.hpp"
+#include "Display.hpp"
 #include "Settings.h"
 #include "configuration.h"
 
@@ -37,7 +37,7 @@ static uint16_t str_display_len(const char *const str) {
 static uint16_t messageWidth(const char *message) {
   const uint8_t *msgBytes = reinterpret_cast<const uint8_t *>(message);
   if (msgBytes[0] == 0x01) {
-    // Leading 0x01 selects large font (see OLED::print)
+    // Leading 0x01 selects large font (see Display::print)
     return FONT_12_WIDTH * str_display_len(message + 1);
   }
 #ifdef OLED_128x32
@@ -48,7 +48,7 @@ static uint16_t messageWidth(const char *message) {
 }
 
 void drawScrollingText(const char *message, TickType_t currentTickOffset) {
-  OLED::clearScreen();
+  Display::clearScreen();
   int16_t  messageOffset;
   uint16_t msgWidth = messageWidth(message);
   if (msgWidth > OLED_WIDTH) {
@@ -72,14 +72,14 @@ void drawScrollingText(const char *message, TickType_t currentTickOffset) {
   // so draw them with the small font, vertically centred on the 32px panel.
   // Messages it could not fit in the small font (CJK) carry the 0x01 large font marker.
   if (message[0] == '\x01') {
-    OLED::setCursor((OLED_WIDTH - messageOffset), 4);
-    OLED::print(message + 1, FontStyle::LARGE);
+    Display::setCursor((OLED_WIDTH - messageOffset), 4);
+    Display::print(message + 1, FontStyle::LARGE);
   } else {
-    OLED::setCursor((OLED_WIDTH - messageOffset), 8);
-    OLED::print(message, FontStyle::SMALL);
+    Display::setCursor((OLED_WIDTH - messageOffset), 8);
+    Display::print(message, FontStyle::SMALL);
   }
 #else
-  OLED::setCursor((OLED_WIDTH - messageOffset), 0);
-  OLED::print(message, FontStyle::LARGE);
+  Display::setCursor((OLED_WIDTH - messageOffset), 0);
+  Display::print(message, FontStyle::LARGE);
 #endif
 }

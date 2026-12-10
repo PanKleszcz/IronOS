@@ -21,15 +21,15 @@
 static void printShortDescription(SettingsItemIndex settingsItemIndex, uint16_t cursorCharPosition) {
   // print short description (default single line, explicit double line)
   uint8_t shortDescIndex = static_cast<uint8_t>(settingsItemIndex);
-  OLED::printWholeScreen(translatedString(Tr->SettingsShortNames[shortDescIndex]));
+  Display::printWholeScreen(translatedString(Tr->SettingsShortNames[shortDescIndex]));
 
   // prepare cursor for value (make room for the scroll indicator)
 #ifdef OLED_128x32
   // The per-setting column is tuned for a 96px panel; on the wider 128px panel
   // shift the value right to keep it edge-aligned, and centre the 16px value font.
-  OLED::setCursor((cursorCharPosition * FONT_12_WIDTH - 2) + (OLED_WIDTH - 96), 8);
+  Display::setCursor((cursorCharPosition * FONT_12_WIDTH - 2) + (OLED_WIDTH - 96), 8);
 #else
-  OLED::setCursor(cursorCharPosition * FONT_12_WIDTH - 2, 0);
+  Display::setCursor(cursorCharPosition * FONT_12_WIDTH - 2, 0);
 #endif
 }
 
@@ -183,7 +183,7 @@ OperatingMode gui_SettingsMenu(const ButtonState buttons, guiContext *cxt) {
     showScrollbar |= (xTaskGetTickCount() % (TICKS_SECOND / 4) < (TICKS_SECOND / 8));
 
     if (showScrollbar) {
-      OLED::drawScrollIndicator((uint8_t)position, indicatorHeight);
+      Display::drawScrollIndicator((uint8_t)position, indicatorHeight);
     }
   }
 

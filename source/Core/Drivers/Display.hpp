@@ -1,5 +1,5 @@
 /*
- * OLED.hpp
+ * Display.hpp
  *
  *  Created on: 20Jan.,2017
  *      Author: Ben V. Brown <Ralim>
@@ -78,7 +78,7 @@ enum class FontStyle {
   TINY, // Always the 6x8 font; identical to SMALL on 96x16 panels, the compact font on 128x32
 };
 
-class OLED {
+class Display {
 public:
   enum DisplayState : bool { OFF = false, ON = true };
 
@@ -94,11 +94,11 @@ public:
   static void setRotation(bool leftHanded);
   // Get the current rotation of the LCD
   static bool getRotation() {
-#ifdef OLED_FLIP
+#ifdef DISPLAY_FLIP
     return !inLeftHandedMode;
 #else
     return inLeftHandedMode;
-#endif /* OLED_FLIP */
+#endif /* DISPLAY_FLIP */
   }
   static void    setBrightness(uint8_t contrast);
   static void    setInverseDisplay(bool inverted);
