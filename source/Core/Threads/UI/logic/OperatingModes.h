@@ -75,6 +75,7 @@ struct guiContext {
 OperatingMode gui_SolderingSleepingMode(const ButtonState buttons, guiContext *cxt); // Sleep mode
 OperatingMode gui_solderingMode(const ButtonState buttons, guiContext *cxt);         // Main mode for hot pointy tool
 OperatingMode gui_solderingTempAdjust(const ButtonState buttons, guiContext *cxt);   // For adjusting the setpoint temperature of the iron
+void          adjustSolderingTemp(int16_t delta);                                    // Change the setpoint by delta, clamped to the limits
 OperatingMode drawHomeScreen(const ButtonState buttons, guiContext *cxt);            // IDLE / Home screen
 OperatingMode gui_SettingsMenu(const ButtonState buttons, guiContext *cxt);          //
 

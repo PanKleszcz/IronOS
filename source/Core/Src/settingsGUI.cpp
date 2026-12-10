@@ -47,7 +47,9 @@ static void displayAdvancedSolderingScreens(void);
 static void displayAdvancedIDLEScreens(void);
 static void displayScrollSpeed(void);
 static void displayReverseButtonTempChangeEnabled(void);
+#ifndef HAS_OK_BUTTON
 static void displayReverseButtonSettings(void);
+#endif
 static void displayPowerLimit(void);
 #ifdef BUZZER_SETTING
 static void displayBuzzerEnabled(void);
@@ -431,8 +433,10 @@ const menuitem UIMenu[] = {
   {SETTINGS_DESC(SettingsItemIndex::ScrollingSpeed), nullptr, displayScrollSpeed, nullptr, SettingsOptions::DescriptionScrollSpeed, SettingsItemIndex::ScrollingSpeed, 7},
   /* Reverse Temp change buttons +/- */
   {SETTINGS_DESC(SettingsItemIndex::ReverseButtonTempChange), nullptr, displayReverseButtonTempChangeEnabled, nullptr, SettingsOptions::ReverseButtonTempChangeEnabled, SettingsItemIndex::ReverseButtonTempChange, 7},
+#ifndef HAS_OK_BUTTON
   /* Reverse Settings menu buttons A/B */
   {SETTINGS_DESC(SettingsItemIndex::ReverseButtonSettings), nullptr, displayReverseButtonSettings, nullptr, SettingsOptions::ReverseButtonSettings, SettingsItemIndex::ReverseButtonSettings, 7},
+#endif /* *not* HAS_OK_BUTTON */
   /* Animation Speed adjustment */
   {SETTINGS_DESC(SettingsItemIndex::AnimSpeed), nullptr, displayAnimationSpeed, nullptr, SettingsOptions::AnimationSpeed, SettingsItemIndex::AnimSpeed, 7},
   /* Animation Loop switch */
@@ -520,7 +524,11 @@ static int userConfirmation(const char *message) {
 
     ButtonState buttons = getButtonState();
     switch (buttons) {
+#ifdef HAS_OK_BUTTON
+    case BUTTON_OK_SHORT:
+#else
     case BUTTON_F_SHORT:
+#endif
       // User confirmed
       return 1;
 
@@ -957,7 +965,9 @@ static void displayScrollSpeed(void) { printValue(translatedString((getSettingVa
 
 static void displayReverseButtonTempChangeEnabled(void) { Display::drawCheckbox(getSettingValue(SettingsOptions::ReverseButtonTempChangeEnabled)); }
 
+#ifndef HAS_OK_BUTTON
 static void displayReverseButtonSettings(void) { Display::drawCheckbox(getSettingValue(SettingsOptions::ReverseButtonSettings)); }
+#endif
 
 static void displayAnimationSpeed(void) {
   switch (getSettingValue(SettingsOptions::AnimationSpeed)) {
