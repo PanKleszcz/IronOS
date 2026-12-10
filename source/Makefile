@@ -8,7 +8,8 @@ ALL_PINECIL_V2_MODELS=Pinecilv2
 ALL_MHP30_MODELS=MHP30
 ALL_SEQURE_MODELS=S60 S60P T55 S99 Si012ProMax
 ALL_HS01_MODELS=HS01
-ALL_MODELS=$(ALL_MINIWARE_MODELS) $(ALL_PINECIL_MODELS) $(ALL_MHP30_MODELS) $(ALL_PINECIL_V2_MODELS) $(ALL_SEQURE_MODELS) $(ALL_HS01_MODELS)
+ALL_FNIRSI_MODELS=HS02A HS02B
+ALL_MODELS=$(ALL_MINIWARE_MODELS) $(ALL_PINECIL_MODELS) $(ALL_MHP30_MODELS) $(ALL_PINECIL_V2_MODELS) $(ALL_SEQURE_MODELS) $(ALL_HS01_MODELS) $(ALL_FNIRSI_MODELS)
 
 ifneq ($(model),$(filter $(model),$(ALL_MODELS)))
 $(error Invalid model '$(model)', valid options are: $(ALL_MODELS))
@@ -334,6 +335,44 @@ DEV_CFLAGS=
 DEV_CXXFLAGS=
 endif # ALL_HS01_MODELS
 
+ifeq ($(model),$(filter $(model),$(ALL_FNIRSI_MODELS)))
+$(info Building for Fnirsi )
+DEVICE_BSP_DIR=./Core/BSP/Fnirsi
+LDSCRIPT=${DEVICE_BSP_DIR}/Scripts/n32l403_flash_user.ld
+
+flash_size=98k
+bootldr_size=0x5800
+
+DEV_GLOBAL_DEFS=-D N32L40X              \
+                -D MODEL_HS02           \
+                -D USE_STDPERIPH_DRIVER \
+                -D SYSCLK_SRC=SYSCLK_USE_HSI_PLL   \
+                -D SYSCLK_FREQ=64000000 \
+                -D USE_RTOS_SYSTICK     \
+                -D GCC_ARMCM4F          \
+                -D ARM_MATH_CM4         \
+                -finline-limit=9999999
+
+DEV_LDFLAGS=-Wl,--wrap=printf  -Wl,--no-wchar-size-warning
+DEV_AFLAGS=
+DEV_CFLAGS=-D VECT_TAB_OFFSET=$(bootldr_size)U
+DEV_CXXFLAGS=
+CPUFLAGS=-mcpu=cortex-m4  \
+         -mthumb          \
+         -mfloat-abi=softfp
+
+# Header tag checked by the bootloader
+ifeq ($(model),HS02B)
+FNIRSI_HEADER_TAG=BIN
+else
+FNIRSI_HEADER_TAG=bin
+endif
+BIN_HEADER_CMD=$(HOST_PYTHON) ${DEVICE_BSP_DIR}/Scripts/add_header.py $(FNIRSI_HEADER_TAG)
+# The Fnirsi bootloader takes the .bin with the header, there is no DFU
+FIRMWARE_FORMATS=hex bin
+
+endif # ALL_FNIRSI_MODELS
+
 DEVICE_BSP_INCLUDE_DIRS:= ${shell find ${DEVICE_BSP_DIR} -type d -print}
 THREADS_INCLUDE_DIRS:= ${shell find ${THREADS_DIR} -type d -print}
 DRIVERS_INCLUDE_DIRS:= ${shell find ${DRIVERS_DIR} -type d -print}
@@ -416,7 +455,7 @@ COMPILER=gcc
 # arm-none-eabi is the general ARM compiler
 # riscv-none-embed is the riscv compiler
 # riscv-nuclei-elf is the nuclei tuned one for their cores
-ifeq ($(model),$(filter $(model),$(ALL_MINIWARE_MODELS) $(ALL_MHP30_MODELS)))
+ifeq ($(model),$(filter $(model),$(ALL_MINIWARE_MODELS) $(ALL_MHP30_MODELS) $(ALL_FNIRSI_MODELS)))
 COMPILER_PREFIX=arm-none-eabi
 endif
 ifeq ($(model),$(filter $(model),$(ALL_SEQURE_MODELS) ))
@@ -523,7 +562,9 @@ OUT_OBJS_S=$(addprefix $(OUTPUT_DIR)/,$(OBJS_S))
 
 default: firmware-EN
 
-firmware-%: $(HEXFILE_DIR)/$(model)_%.hex $(HEXFILE_DIR)/$(model)_%.bin $(HEXFILE_DIR)/$(model)_%.dfu
+FIRMWARE_FORMATS?=hex bin dfu
+
+firmware-%: $(foreach format,$(FIRMWARE_FORMATS),$(HEXFILE_DIR)/$(model)_%.$(format))
 	@true
 
 # Targets for binary files
@@ -533,6 +574,9 @@ firmware-%: $(HEXFILE_DIR)/$(model)_%.hex $(HEXFILE_DIR)/$(model)_%.bin $(HEXFIL
 
 %.bin: %.elf Makefile
 	$(OBJCOPY) $< -O binary $@
+ifdef BIN_HEADER_CMD
+	$(BIN_HEADER_CMD) $@
+endif
 	$(SIZE) $<
 
 %.dfu: %.bin Makefile
