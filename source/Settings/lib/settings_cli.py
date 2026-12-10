@@ -100,6 +100,9 @@ def handle_input_file(args, settings) -> Tuple[Settings, int]:
             # Add common default values that might be missing from the BSP config
             if "QC_VOLTAGE_MAX" not in bsp_config:
                 bsp_config["QC_VOLTAGE_MAX"] = 90
+            for name, value in (("QC_VOLTAGE_MIN", 90), ("QC_VOLTAGE_STEP", 2), ("QC_VOLTAGE_DEFAULT", 90)):
+                if name not in bsp_config:
+                    bsp_config[name] = value
         except Exception as e:
             print(f"Error loading BSP configuration: {e}")
             print("Will use YAML defaults instead")
