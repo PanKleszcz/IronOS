@@ -126,6 +126,13 @@ void setStatusLED(const enum StatusLED state);
 
 void setBuzzer(bool on);
 
+// Set the LCD backlight, uses the DisplayBrightness setting range. 0 is off.
+void setBacklight(uint8_t brightness);
+
+// Set the button backlight, uses the DisplayBrightness setting range. 0 is off.
+// In standby one LED is on and slowly fades up to brightness and back.
+void setButtonBacklight(uint8_t brightness, bool standby);
+
 #ifdef POW_CH224
 // Set the CH224K CFG2 and CFG3 pins, see CH224K.cpp
 void setCH224KPins(bool cfg2, bool cfg3);
