@@ -28,7 +28,21 @@ bool shouldBeUsingFastPWMMode(const uint8_t pwmTicks) {
 }
 
 void setTipX10Watts(int32_t mw) {
-  int32_t    outputPWMLevel   = X10WattsToPWM(mw, 1);
+  int32_t outputPWMLevel = X10WattsToPWM(mw, 1);
+#ifdef TIP_POWER_DITHER
+  static uint32_t remainder = 0;
+  const uint32_t  available = availableW10(0);
+  if (mw <= 0 || available == 0 || outputPWMLevel >= powerPWM) {
+    remainder = 0;
+  } else {
+    const uint32_t scaled = powerPWM * (uint32_t)mw + remainder % available;
+    outputPWMLevel        = scaled / available;
+    remainder             = scaled % available;
+    if (outputPWMLevel > powerPWM) {
+      outputPWMLevel = powerPWM;
+    }
+  }
+#endif
   const bool shouldUseFastPWM = shouldBeUsingFastPWMMode(outputPWMLevel);
   setTipPWM(outputPWMLevel, shouldUseFastPWM);
   uint32_t actualMilliWatts = PWMToX10Watts(outputPWMLevel, 0);

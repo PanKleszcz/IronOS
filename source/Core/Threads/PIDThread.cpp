@@ -8,6 +8,7 @@
 #include "BSP.h"
 #include "FreeRTOS.h"
 #include "Settings.h"
+#include "TipController.hpp"
 #include "TipThermoModel.h"
 #include "cmsis_os.h"
 #include "configuration.h"
@@ -136,7 +137,9 @@ void startPIDTask(void const *argument __unused) {
   }
 }
 
-#ifdef TIP_CONTROL_PID
+#if defined(TIP_CONTROL_PI_FF)
+static TipController tipController = {0, 0, 0, false};
+#elif defined(TIP_CONTROL_PID)
 #ifndef TIP_PID_INTEGRAL_LIMIT_SCALE
 #define TIP_PID_INTEGRAL_LIMIT_SCALE 5 // The I term may contribute up to this many percent of the max output
 #endif
@@ -224,7 +227,9 @@ template <class T = TemperatureType_t> struct Integrator {
 int32_t getPIDResultX10Watts(TemperatureType_t set_point, TemperatureType_t current_reading) {
   static TickType_t lastCall = 0;
 
-#ifdef TIP_CONTROL_PID
+#if defined(TIP_CONTROL_PI_FF)
+  const TickType_t interval = (xTaskGetTickCount() - lastCall);
+#elif defined(TIP_CONTROL_PID)
   static PID<TemperatureType_t, TIP_PID_KP, TIP_PID_KI, TIP_PID_KD, TIP_PID_INTEGRAL_LIMIT_SCALE> pid = {0, 0};
 #ifdef TIP_PID_LOW_TEMP_C
   // Lower gains below TIP_PID_LOW_TEMP_C, for tips that oscillate at low temperatures with the full gains
@@ -260,7 +265,17 @@ int32_t getPIDResultX10Watts(TemperatureType_t set_point, TemperatureType_t curr
   // Note on powerStore. On update, if the value is provided in X10 (W) units then inertia shall be provided
   // in X10 (J / °C) units as well.
 
-#ifdef TIP_CONTROL_PID
+#if defined(TIP_CONTROL_PI_FF)
+#ifndef TIP_PI_FF_APPROACH_RATE
+#define TIP_PI_FF_APPROACH_RATE 2 // C per second
+#endif
+  static const TipControllerGains gains = {TIP_PI_FF_KP, TIP_PI_FF_KI, TIP_PI_FF_KD, TIP_PI_FF_HOLD, TIP_PI_FF_D_FILTER_MS, TIP_PI_FF_MAX_INTEGRAL, TIP_PI_FF_APPROACH_RATE * 100};
+
+  // Use the raw reading, current_reading is in whole degrees
+  const int32_t ambient = getHandleTemperature(0) * 10;
+  const int32_t reading = (int32_t)(TipThermoModel::convertTipRawADCTouV(getTipRawTemp(0)) * 100 / TIP_UV_PER_C) + ambient;
+  return tipController.update(gains, set_point * 100, reading, ambient, interval, getX10WattageLimits() * 100) / 100;
+#elif defined(TIP_CONTROL_PID)
 #ifdef TIP_PID_LOW_TEMP_C
   // Only one controller is in use; clear the integral of the other so it starts at zero after a switch
   if (set_point < TIP_PID_LOW_TEMP_C) {
