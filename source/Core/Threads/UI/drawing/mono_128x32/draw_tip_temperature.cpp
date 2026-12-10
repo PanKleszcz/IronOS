@@ -2,7 +2,7 @@
 #include "OperatingModes.h"
 #include "SolderingCommon.h"
 #include "TipThermoModel.h"
-#ifdef OLED_128x32
+#if defined(OLED_128x32) && !defined(LCD_160x80)
 
 void ui_draw_tip_temperature(bool symbol, const FontStyle font) {
   // Draw tip temp handling unit conversion & tolerance near setpoint

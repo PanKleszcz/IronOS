@@ -1,5 +1,5 @@
 #include "ui_drawing.hpp"
-#ifdef OLED_128x32
+#if defined(OLED_128x32) && !defined(LCD_160x80)
 
 void ui_draw_warning_undervoltage(void) {
   Display::clearScreen();

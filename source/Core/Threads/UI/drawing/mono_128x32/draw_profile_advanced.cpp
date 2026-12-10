@@ -1,6 +1,6 @@
 #include "ui_drawing.hpp"
 
-#ifdef OLED_128x32
+#if defined(OLED_128x32) && !defined(LCD_160x80)
 void ui_draw_soldering_profile_advanced(TemperatureType_t tipTemp, TemperatureType_t profileCurrentTargetTemp, uint32_t phaseElapsedSeconds, uint32_t phase, const uint32_t phaseTimeGoal) {
   // print temperature
   if (Display::getRotation()) {

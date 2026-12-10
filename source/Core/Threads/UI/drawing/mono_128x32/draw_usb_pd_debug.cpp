@@ -1,5 +1,5 @@
 #include "ui_drawing.hpp"
-#ifdef OLED_128x32
+#if defined(OLED_128x32) && !defined(LCD_160x80)
 
 void ui_draw_usb_pd_debug_state(const uint16_t vbus_sense_state, const uint8_t stateNumber) {
   Display::setCursor(0, 0);                             // Position the cursor at the 0,0 (top left)
