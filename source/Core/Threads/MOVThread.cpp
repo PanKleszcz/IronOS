@@ -9,6 +9,7 @@
 #include "BSP.h"
 #include "FreeRTOS.h"
 #include "I2C_Wrapper.hpp"
+#include "KXTJ3.hpp"
 #include "LIS2DH12.hpp"
 #include "MMA8652FC.hpp"
 #include "MSA301.h"
@@ -78,6 +79,15 @@ void detectAccelerometerVersion() {
     }
   }
 #endif
+#ifdef ACCEL_KXTJ3
+  if (KXTJ3::detect()) {
+    // Setup the KXTJ3 Accelerometer
+    if (KXTJ3::initalize()) {
+      DetectedAccelerometerVersion = AccelType::KXTJ3;
+      return;
+    }
+  }
+#endif
 #ifdef GPIO_VIBRATION
   if (true) {
     DetectedAccelerometerVersion = AccelType::GPIO;
@@ -119,6 +129,12 @@ inline void readAccelerometer(int16_t &tx, int16_t &ty, int16_t &tz, Orientation
       if (DetectedAccelerometerVersion == AccelType::SC7) {
     SC7A20::getAxisReadings(tx, ty, tz);
     rotation = SC7A20::getOrientation();
+  } else
+#endif
+#ifdef ACCEL_KXTJ3
+      if (DetectedAccelerometerVersion == AccelType::KXTJ3) {
+    KXTJ3::getAxisReadings(tx, ty, tz);
+    rotation = KXTJ3::getOrientation();
   } else
 #endif
 #ifdef GPIO_VIBRATION
