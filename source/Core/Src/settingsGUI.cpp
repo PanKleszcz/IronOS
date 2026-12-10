@@ -592,7 +592,7 @@ static void displayUSBPDMode(void) {
 #ifdef OLED_128x32
   // Values wrap to two lines (e.g. "Default\nMode"); give them the right part of
   // the panel and let the newline fill both 16px rows instead of overflowing.
-  Display::setCursor(OLED_WIDTH - 64, 0);
+  Display::setCursor(DISPLAY_WIDTH - 64, 0);
 #endif
   switch (getSettingValue(SettingsOptions::USBPDMode)) {
   case usbpdMode_t::DEFAULT:
@@ -848,7 +848,7 @@ static void displaySolderingTipType(void) {
   // Tip names embed a newline; drawChar only wraps at y==0, so anchor a
   // right-aligned, two-line block at the top of the panel.
   const char *name = lookupTipName();
-  Display::setCursor(OLED_WIDTH - tipNameBlockWidth(name) - 2, 0);
+  Display::setCursor(DISPLAY_WIDTH - tipNameBlockWidth(name) - 2, 0);
   Display::print(name, FontStyle::SMALL, 255, Display::getCursorX());
 #else
   // TODO wrapping X value
@@ -896,7 +896,7 @@ static void setTempF(void) {
 static void displayTempF(void) {
 #ifdef OLED_128x32
   // "°C"/"°F" is two small glyphs; right-align it so it stays on screen, centred
-  Display::setCursor(OLED_WIDTH - (2 * 8) - 2, VALUE_Y);
+  Display::setCursor(DISPLAY_WIDTH - (2 * 8) - 2, VALUE_Y);
 #endif
   Display::printSymbolDeg(VALUE_FONT);
 }
@@ -997,10 +997,10 @@ static void displayLogoTime(void) {
     Display::drawUnavailableIcon();
     break;
   case logoMode_t::ONETIME:
-    Display::drawArea(OLED_WIDTH - OLED_HEIGHT - 2, 0, OLED_HEIGHT, OLED_HEIGHT, RepeatOnce);
+    Display::drawArea(DISPLAY_WIDTH - DISPLAY_HEIGHT - 2, 0, DISPLAY_HEIGHT, DISPLAY_HEIGHT, RepeatOnce);
     break;
   case logoMode_t::INFINITY:
-    Display::drawArea(OLED_WIDTH - OLED_HEIGHT - 2, 0, OLED_HEIGHT, OLED_HEIGHT, RepeatInf);
+    Display::drawArea(DISPLAY_WIDTH - DISPLAY_HEIGHT - 2, 0, DISPLAY_HEIGHT, DISPLAY_HEIGHT, RepeatInf);
     break;
   default:
     Display::printNumber(getSettingValue(SettingsOptions::LOGOTime), 1, VALUE_FONT);
@@ -1168,7 +1168,8 @@ static void displayMenu(size_t index) {
   // 16 pixel wide image
   // less 2 pixel wide scrolling indicator
 
-  Display::drawArea(OLED_WIDTH - SETTINGS_ICON_WIDTH - 2, 0, SETTINGS_ICON_WIDTH, SETTINGS_ICON_HEIGHT, (&SettingsMenuIcons[index][(SETTINGS_ICON_WIDTH * (SETTINGS_ICON_HEIGHT / 8)) * currentFrame]));
+  Display::drawArea(DISPLAY_WIDTH - SETTINGS_ICON_WIDTH - 2, 0, SETTINGS_ICON_WIDTH, SETTINGS_ICON_HEIGHT,
+                    (&SettingsMenuIcons[index][(SETTINGS_ICON_WIDTH * (SETTINGS_ICON_HEIGHT / 8)) * currentFrame]));
 }
 
 #if defined(POW_DC) || defined(POW_QC) || defined(POW_PD)

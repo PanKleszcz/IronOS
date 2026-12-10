@@ -27,7 +27,7 @@ static void printShortDescription(SettingsItemIndex settingsItemIndex, uint16_t 
 #ifdef OLED_128x32
   // The per-setting column is tuned for a 96px panel; on the wider 128px panel
   // shift the value right to keep it edge-aligned, and centre the 16px value font.
-  Display::setCursor((cursorCharPosition * FONT_12_WIDTH - 2) + (OLED_WIDTH - 96), 8);
+  Display::setCursor((cursorCharPosition * FONT_12_WIDTH - 2) + (DISPLAY_WIDTH - 96), 8);
 #else
   Display::setCursor(cursorCharPosition * FONT_12_WIDTH - 2, 0);
 #endif
@@ -159,12 +159,12 @@ OperatingMode gui_SettingsMenu(const ButtonState buttons, guiContext *cxt) {
     }
 
     // The height of the indicator is screen res height / total menu entries
-    uint8_t indicatorHeight = OLED_HEIGHT / *currentMenuLength;
+    uint8_t indicatorHeight = DISPLAY_HEIGHT / *currentMenuLength;
     if (indicatorHeight == 0) {
       indicatorHeight = 1; // always at least 1 pixel
     }
 
-    uint16_t position = (OLED_HEIGHT * (uint16_t)currentVirtualPosition) / *currentMenuLength;
+    uint16_t position = (DISPLAY_HEIGHT * (uint16_t)currentVirtualPosition) / *currentMenuLength;
 
     bool showScrollbar = true;
 

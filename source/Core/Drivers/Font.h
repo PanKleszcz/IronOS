@@ -11,6 +11,13 @@
 #define FONT_H_
 #include "Translation.h"
 
+enum class FontStyle {
+  SMALL,
+  LARGE,
+  EXTRAS,
+  TINY, // Always the 6x8 font; identical to SMALL on 96x16 panels, the compact font on 128x32
+};
+
 #define FONT_12_WIDTH 12
 // THE MAIN FONTS ARE NO LONGER HERE, MOVED TO PYTHON AUTO GEN
 // THESE ARE ONLY THE SYMBOL FONTS
