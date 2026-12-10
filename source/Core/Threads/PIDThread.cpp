@@ -35,6 +35,10 @@ static void    detectThermalRunaway(const TemperatureType_t currentTipTempInC, c
 static void    setOutputx10WattsViaFilters(int32_t x10Watts);
 int32_t        getX10WattageLimits();
 
+#ifndef THERMAL_RUNAWAY_ADC_MARGIN
+#define THERMAL_RUNAWAY_ADC_MARGIN 8
+#endif
+
 /* StartPIDTask function */
 void startPIDTask(void const *argument __unused) {
   /*
@@ -315,7 +319,13 @@ void detectThermalRunaway(const TemperatureType_t currentTipTempInC, const uint3
   static bool haveSeenDelta = false;
 
   // Check for readings being pegged at the top of the ADC while the heater is off
-  if (!thisCycleIsHeating && (getTipRawTemp(0) > (ADC_MAX_READING - 8)) && heaterThermalRunawayCounter < 255) {
+#ifdef THERMAL_RUNAWAY_SKIP_IDLE
+  // Skip the check when idle, the tip can be removed
+  const bool checkPegged = currentTempTargetDegC > 0;
+#else
+  const bool checkPegged = true;
+#endif
+  if (!thisCycleIsHeating && checkPegged && (getTipRawTemp(0) > (ADC_MAX_READING - THERMAL_RUNAWAY_ADC_MARGIN)) && heaterThermalRunawayCounter < 255) {
     heaterThermalRunawayCounter++;
   }
 
