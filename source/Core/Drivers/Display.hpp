@@ -23,7 +23,14 @@ extern "C" {
 }
 #endif
 
-#if defined(OLED_96x16)
+// LCD_160x80 is checked first: it also defines OLED_128x32 for the UI size
+#if defined(LCD_160x80)
+#include "LCD.hpp"
+#define DISPLAY_CLASS LCD
+#define DISPLAY_WIDTH (LCD_WIDTH)
+#define DISPLAY_HEIGHT (LCD_HEIGHT)
+#define DISPLAY_SCROLL_REFRESH_DIVIDER 1
+#elif defined(OLED_96x16)
 #include "OLED.hpp"
 #define DISPLAY_CLASS OLED
 #define DISPLAY_WIDTH (96)
