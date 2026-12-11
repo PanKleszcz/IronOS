@@ -6,6 +6,7 @@
  */
 
 #include "BSP.h"
+#include "CH224K.hpp"
 #include "FS2711.hpp"
 #include "FreeRTOS.h"
 #include "HUB238.hpp"
@@ -69,6 +70,9 @@ void startPOWTask(void const *argument __unused) {
 #endif
 #if POW_PD_EXT == 2
     FS2711::negotiate();
+#endif
+#ifdef POW_CH224
+    CH224K::update();
 #endif
     power_check();
   }

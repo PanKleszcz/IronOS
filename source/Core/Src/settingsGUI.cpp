@@ -22,6 +22,11 @@ static bool showInputVOptions(void);
 static void displayInputMinVRange(void);
 #endif /* POW_DC */
 
+#ifdef POW_CH224
+#include "CH224K.hpp"
+static void displayCH224Voltage(void);
+#endif /* POW_CH224 */
+
 #ifdef POW_QC
 static void displayQCInputV(void);
 #endif /* POW_QC */
@@ -47,7 +52,9 @@ static void displayAdvancedSolderingScreens(void);
 static void displayAdvancedIDLEScreens(void);
 static void displayScrollSpeed(void);
 static void displayReverseButtonTempChangeEnabled(void);
+#ifndef HAS_OK_BUTTON
 static void displayReverseButtonSettings(void);
+#endif
 static void displayPowerLimit(void);
 #ifdef BUZZER_SETTING
 static void displayBuzzerEnabled(void);
@@ -143,9 +150,9 @@ static bool showSolderingTipType(void);
 // Translated value strings: ones encoded for the large font start with \x01 (CJK, 96x16)
 static void printValue(const char *str) {
   if (str[0] == '\x01') {
-    OLED::print(str + 1, FontStyle::LARGE);
+    Display::print(str + 1, FontStyle::LARGE);
   } else {
-    OLED::print(str, VALUE_FONT);
+    Display::print(str, VALUE_FONT);
   }
 }
 
@@ -282,6 +289,10 @@ const menuitem powerMenu[] = {
 #ifdef POW_QC
   /* Voltage input */
   {SETTINGS_DESC(SettingsItemIndex::QCMaxVoltage), nullptr, displayQCInputV, nullptr, SettingsOptions::QCIdealVoltage, SettingsItemIndex::QCMaxVoltage, 4},
+#endif
+#ifdef POW_CH224
+  /* Requested voltage */
+  {SETTINGS_DESC(SettingsItemIndex::QCMaxVoltage), nullptr, displayCH224Voltage, nullptr, SettingsOptions::QCIdealVoltage, SettingsItemIndex::QCMaxVoltage, 6},
 #endif
 #if defined(POW_PD) || POW_PD_EXT == 2
   /* PD timeout setup */
@@ -431,16 +442,18 @@ const menuitem UIMenu[] = {
   {SETTINGS_DESC(SettingsItemIndex::ScrollingSpeed), nullptr, displayScrollSpeed, nullptr, SettingsOptions::DescriptionScrollSpeed, SettingsItemIndex::ScrollingSpeed, 7},
   /* Reverse Temp change buttons +/- */
   {SETTINGS_DESC(SettingsItemIndex::ReverseButtonTempChange), nullptr, displayReverseButtonTempChangeEnabled, nullptr, SettingsOptions::ReverseButtonTempChangeEnabled, SettingsItemIndex::ReverseButtonTempChange, 7},
+#ifndef HAS_OK_BUTTON
   /* Reverse Settings menu buttons A/B */
   {SETTINGS_DESC(SettingsItemIndex::ReverseButtonSettings), nullptr, displayReverseButtonSettings, nullptr, SettingsOptions::ReverseButtonSettings, SettingsItemIndex::ReverseButtonSettings, 7},
+#endif /* *not* HAS_OK_BUTTON */
   /* Animation Speed adjustment */
   {SETTINGS_DESC(SettingsItemIndex::AnimSpeed), nullptr, displayAnimationSpeed, nullptr, SettingsOptions::AnimationSpeed, SettingsItemIndex::AnimSpeed, 7},
   /* Animation Loop switch */
   {SETTINGS_DESC(SettingsItemIndex::AnimLoop), nullptr, displayAnimationLoop, displayAnimationOptions, SettingsOptions::AnimationLoop, SettingsItemIndex::AnimLoop, 7},
   /* Brightness Level */
-  {SETTINGS_DESC(SettingsItemIndex::Brightness), nullptr, displayBrightnessLevel, nullptr, SettingsOptions::OLEDBrightness, SettingsItemIndex::Brightness, 7},
+  {SETTINGS_DESC(SettingsItemIndex::Brightness), nullptr, displayBrightnessLevel, nullptr, SettingsOptions::DisplayBrightness, SettingsItemIndex::Brightness, 7},
   /* Invert screen colour */
-  {SETTINGS_DESC(SettingsItemIndex::ColourInversion), nullptr, displayInvertColor, nullptr, SettingsOptions::OLEDInversion, SettingsItemIndex::ColourInversion, 7},
+  {SETTINGS_DESC(SettingsItemIndex::ColourInversion), nullptr, displayInvertColor, nullptr, SettingsOptions::DisplayInversion, SettingsItemIndex::ColourInversion, 7},
   /* Set logo duration */
   {SETTINGS_DESC(SettingsItemIndex::LOGOTime), nullptr, displayLogoTime, nullptr, SettingsOptions::LOGOTime, SettingsItemIndex::LOGOTime, 6},
   /* Advanced idle screen */
@@ -506,11 +519,11 @@ const menuitem *subSettingsMenus[]{
 static void printShortDescription(SettingsItemIndex settingsItemIndex, uint16_t cursorCharPosition) {
   // print short description (default single line, explicit double line)
   uint8_t shortDescIndex = static_cast<uint8_t>(settingsItemIndex);
-  OLED::printWholeScreen(translatedString(Tr->SettingsShortNames[shortDescIndex]));
+  Display::printWholeScreen(translatedString(Tr->SettingsShortNames[shortDescIndex]));
 
   // prepare cursor for value
   // make room for scroll indicator
-  OLED::setCursor(cursorCharPosition * FONT_12_WIDTH - 2, 0);
+  Display::setCursor(cursorCharPosition * FONT_12_WIDTH - 2, 0);
 }
 
 static int userConfirmation(const char *message) {
@@ -520,7 +533,11 @@ static int userConfirmation(const char *message) {
 
     ButtonState buttons = getButtonState();
     switch (buttons) {
+#ifdef HAS_OK_BUTTON
+    case BUTTON_OK_SHORT:
+#else
     case BUTTON_F_SHORT:
+#endif
       // User confirmed
       return 1;
 
@@ -534,7 +551,7 @@ static int userConfirmation(const char *message) {
       return 0;
     }
 
-    OLED::refresh();
+    Display::refresh();
     osDelay(40);
   }
   return 0;
@@ -544,19 +561,19 @@ static int userConfirmation(const char *message) {
 
 static void displayInputVRange(void) {
   if (getSettingValue(SettingsOptions::MinDCVoltageCells)) {
-    OLED::printNumber(2 + getSettingValue(SettingsOptions::MinDCVoltageCells), 1, VALUE_FONT);
-    OLED::print(VALUE_SYMBOL(CellCount), VALUE_FONT);
+    Display::printNumber(2 + getSettingValue(SettingsOptions::MinDCVoltageCells), 1, VALUE_FONT);
+    Display::print(VALUE_SYMBOL(CellCount), VALUE_FONT);
   } else {
-    OLED::print(VALUE_SYMBOL(DC), VALUE_FONT);
+    Display::print(VALUE_SYMBOL(DC), VALUE_FONT);
   }
 }
 
 static bool showInputVOptions(void) { return getSettingValue(SettingsOptions::MinDCVoltageCells) > 0; }
 
 static void displayInputMinVRange(void) {
-  OLED::printNumber(getSettingValue(SettingsOptions::MinVoltageCells) / 10, 1, VALUE_FONT);
-  OLED::print(VALUE_SYMBOL(Dot), VALUE_FONT);
-  OLED::printNumber(getSettingValue(SettingsOptions::MinVoltageCells) % 10, 1, VALUE_FONT);
+  Display::printNumber(getSettingValue(SettingsOptions::MinVoltageCells) / 10, 1, VALUE_FONT);
+  Display::print(VALUE_SYMBOL(Dot), VALUE_FONT);
+  Display::printNumber(getSettingValue(SettingsOptions::MinVoltageCells) % 10, 1, VALUE_FONT);
 }
 
 #endif /* POW_DC */
@@ -567,18 +584,31 @@ static void displayQCInputV(void) {
   // These are only used in QC modes
   // Allows setting the voltage negotiated for QC
   auto voltage = getSettingValue(SettingsOptions::QCIdealVoltage);
-  OLED::printNumber(voltage / 10, 2, VALUE_FONT);
-  OLED::print(VALUE_SYMBOL(Dot), VALUE_FONT);
-  OLED::printNumber(voltage % 10, 1, VALUE_FONT);
+  Display::printNumber(voltage / 10, 2, VALUE_FONT);
+  Display::print(VALUE_SYMBOL(Dot), VALUE_FONT);
+  Display::printNumber(voltage % 10, 1, VALUE_FONT);
 }
 
 #endif /* POW_QC */
+
+#ifdef POW_CH224
+
+static void displayCH224Voltage(void) {
+  const uint16_t value = getSettingValue(SettingsOptions::QCIdealVoltage);
+  if (value >= CH224K::LEVEL_AUTO) {
+    printValue(translatedString(Tr->SettingAutoChar));
+  } else {
+    Display::printNumber(CH224K::levelVoltage(value), 2, FontStyle::LARGE);
+  }
+}
+
+#endif /* POW_CH224 */
 
 #if defined(POW_PD) || POW_PD_EXT == 2 /* POW_PD */
 
 static void displayPDNegTimeout(void) {
   auto value = getSettingValue(SettingsOptions::PDNegTimeout);
-  value ? OLED::printNumber(value, 2, VALUE_FONT) : OLED::drawUnavailableIcon();
+  value ? Display::printNumber(value, 2, VALUE_FONT) : Display::drawUnavailableIcon();
 }
 
 static void displayUSBPDMode(void) {
@@ -592,18 +622,18 @@ static void displayUSBPDMode(void) {
 #ifdef OLED_128x32
   // Values wrap to two lines (e.g. "Default\nMode"); give them the right part of
   // the panel and let the newline fill both 16px rows instead of overflowing.
-  OLED::setCursor(OLED_WIDTH - 64, 0);
+  Display::setCursor(DISPLAY_WIDTH - 64, 0);
 #endif
   switch (getSettingValue(SettingsOptions::USBPDMode)) {
   case usbpdMode_t::DEFAULT:
-    OLED::print(translatedString(Tr->USBPDModeDefault), FontStyle::SMALL, 255, OLED::getCursorX());
+    Display::print(translatedString(Tr->USBPDModeDefault), FontStyle::SMALL, 255, Display::getCursorX());
     break;
   case usbpdMode_t::SAFE:
-    OLED::print(translatedString(Tr->USBPDModeSafe), FontStyle::SMALL, 255, OLED::getCursorX());
+    Display::print(translatedString(Tr->USBPDModeSafe), FontStyle::SMALL, 255, Display::getCursorX());
     break;
   case usbpdMode_t::NO_DYNAMIC:
   default:
-    OLED::print(translatedString(Tr->USBPDModeNoDynamic), FontStyle::SMALL, 255, OLED::getCursorX());
+    Display::print(translatedString(Tr->USBPDModeNoDynamic), FontStyle::SMALL, 255, Display::getCursorX());
     break;
   }
 }
@@ -637,16 +667,16 @@ static void setBoostTemp(void) {
 
 static void displayBoostTemp(void) {
   if (getSettingValue(SettingsOptions::BoostTemp)) {
-    OLED::printNumber(getSettingValue(SettingsOptions::BoostTemp), 3, VALUE_FONT);
+    Display::printNumber(getSettingValue(SettingsOptions::BoostTemp), 3, VALUE_FONT);
   } else {
-    OLED::drawUnavailableIcon();
+    Display::drawUnavailableIcon();
   }
 }
 
 static void displayAutomaticStartMode(void) {
   switch (getSettingValue(SettingsOptions::AutoStartMode)) {
   case autoStartMode_t::NO:
-    OLED::drawUnavailableIcon();
+    Display::drawUnavailableIcon();
     break;
   case autoStartMode_t::SOLDER:
     printValue(translatedString(Tr->SettingStartSolderingChar));
@@ -658,19 +688,19 @@ static void displayAutomaticStartMode(void) {
     printValue(translatedString(Tr->SettingStartSleepOffChar));
     break;
   default:
-    OLED::drawUnavailableIcon();
+    Display::drawUnavailableIcon();
     break;
   }
 }
 
-static void displayTempChangeShortStep(void) { OLED::printNumber(getSettingValue(SettingsOptions::TempChangeShortStep), 2, VALUE_FONT); }
+static void displayTempChangeShortStep(void) { Display::printNumber(getSettingValue(SettingsOptions::TempChangeShortStep), 2, VALUE_FONT); }
 
-static void displayTempChangeLongStep(void) { OLED::printNumber(getSettingValue(SettingsOptions::TempChangeLongStep), 2, VALUE_FONT); }
+static void displayTempChangeLongStep(void) { Display::printNumber(getSettingValue(SettingsOptions::TempChangeLongStep), 2, VALUE_FONT); }
 
 static void displayLockingMode(void) {
   switch (getSettingValue(SettingsOptions::LockingMode)) {
   case lockingMode_t::DISABLED:
-    OLED::drawUnavailableIcon();
+    Display::drawUnavailableIcon();
     break;
   case lockingMode_t::BOOST:
     printValue(translatedString(Tr->SettingLockBoostChar));
@@ -679,14 +709,14 @@ static void displayLockingMode(void) {
     printValue(translatedString(Tr->SettingLockFullChar));
     break;
   default:
-    OLED::drawUnavailableIcon();
+    Display::drawUnavailableIcon();
     break;
   }
 }
 
 #ifdef PROFILE_SUPPORT
 
-static void displayProfilePhases(void) { OLED::printNumber(getSettingValue(SettingsOptions::ProfilePhases), 1, VALUE_FONT); }
+static void displayProfilePhases(void) { Display::printNumber(getSettingValue(SettingsOptions::ProfilePhases), 1, VALUE_FONT); }
 
 static void setProfileTemp(const enum SettingsOptions option) {
   // If in C, 5 deg, if in F 10 deg
@@ -712,19 +742,19 @@ static void setProfilePhase3Temp(void) { return setProfileTemp(SettingsOptions::
 static void setProfilePhase4Temp(void) { return setProfileTemp(SettingsOptions::ProfilePhase4Temp); }
 static void setProfilePhase5Temp(void) { return setProfileTemp(SettingsOptions::ProfilePhase5Temp); }
 
-static void displayProfilePreheatTemp(void) { OLED::printNumber(getSettingValue(SettingsOptions::ProfilePreheatTemp), 3, VALUE_FONT); }
-static void displayProfilePhase1Temp(void) { OLED::printNumber(getSettingValue(SettingsOptions::ProfilePhase1Temp), 3, VALUE_FONT); }
-static void displayProfilePhase2Temp(void) { OLED::printNumber(getSettingValue(SettingsOptions::ProfilePhase2Temp), 3, VALUE_FONT); }
-static void displayProfilePhase3Temp(void) { OLED::printNumber(getSettingValue(SettingsOptions::ProfilePhase3Temp), 3, VALUE_FONT); }
-static void displayProfilePhase4Temp(void) { OLED::printNumber(getSettingValue(SettingsOptions::ProfilePhase4Temp), 3, VALUE_FONT); }
-static void displayProfilePhase5Temp(void) { OLED::printNumber(getSettingValue(SettingsOptions::ProfilePhase5Temp), 3, VALUE_FONT); }
-static void displayProfilePreheatSpeed(void) { OLED::printNumber(getSettingValue(SettingsOptions::ProfilePreheatSpeed), 2, VALUE_FONT); }
-static void displayProfileCooldownSpeed(void) { OLED::printNumber(getSettingValue(SettingsOptions::ProfileCooldownSpeed), 2, VALUE_FONT); }
-static void displayProfilePhase1Duration(void) { OLED::printNumber(getSettingValue(SettingsOptions::ProfilePhase1Duration), 3, VALUE_FONT); }
-static void displayProfilePhase2Duration(void) { OLED::printNumber(getSettingValue(SettingsOptions::ProfilePhase2Duration), 3, VALUE_FONT); }
-static void displayProfilePhase3Duration(void) { OLED::printNumber(getSettingValue(SettingsOptions::ProfilePhase3Duration), 3, VALUE_FONT); }
-static void displayProfilePhase4Duration(void) { OLED::printNumber(getSettingValue(SettingsOptions::ProfilePhase4Duration), 3, VALUE_FONT); }
-static void displayProfilePhase5Duration(void) { OLED::printNumber(getSettingValue(SettingsOptions::ProfilePhase5Duration), 3, VALUE_FONT); }
+static void displayProfilePreheatTemp(void) { Display::printNumber(getSettingValue(SettingsOptions::ProfilePreheatTemp), 3, VALUE_FONT); }
+static void displayProfilePhase1Temp(void) { Display::printNumber(getSettingValue(SettingsOptions::ProfilePhase1Temp), 3, VALUE_FONT); }
+static void displayProfilePhase2Temp(void) { Display::printNumber(getSettingValue(SettingsOptions::ProfilePhase2Temp), 3, VALUE_FONT); }
+static void displayProfilePhase3Temp(void) { Display::printNumber(getSettingValue(SettingsOptions::ProfilePhase3Temp), 3, VALUE_FONT); }
+static void displayProfilePhase4Temp(void) { Display::printNumber(getSettingValue(SettingsOptions::ProfilePhase4Temp), 3, VALUE_FONT); }
+static void displayProfilePhase5Temp(void) { Display::printNumber(getSettingValue(SettingsOptions::ProfilePhase5Temp), 3, VALUE_FONT); }
+static void displayProfilePreheatSpeed(void) { Display::printNumber(getSettingValue(SettingsOptions::ProfilePreheatSpeed), 2, VALUE_FONT); }
+static void displayProfileCooldownSpeed(void) { Display::printNumber(getSettingValue(SettingsOptions::ProfileCooldownSpeed), 2, VALUE_FONT); }
+static void displayProfilePhase1Duration(void) { Display::printNumber(getSettingValue(SettingsOptions::ProfilePhase1Duration), 3, VALUE_FONT); }
+static void displayProfilePhase2Duration(void) { Display::printNumber(getSettingValue(SettingsOptions::ProfilePhase2Duration), 3, VALUE_FONT); }
+static void displayProfilePhase3Duration(void) { Display::printNumber(getSettingValue(SettingsOptions::ProfilePhase3Duration), 3, VALUE_FONT); }
+static void displayProfilePhase4Duration(void) { Display::printNumber(getSettingValue(SettingsOptions::ProfilePhase4Duration), 3, VALUE_FONT); }
+static void displayProfilePhase5Duration(void) { Display::printNumber(getSettingValue(SettingsOptions::ProfilePhase5Duration), 3, VALUE_FONT); }
 
 static bool showProfileOptions(void) { return getSettingValue(SettingsOptions::ProfilePhases); }
 static bool showProfilePhase2Options(void) { return getSettingValue(SettingsOptions::ProfilePhases) >= 2; }
@@ -736,9 +766,9 @@ static bool showProfilePhase5Options(void) { return getSettingValue(SettingsOpti
 
 static void displaySensitivity(void) {
   if (getSettingValue(SettingsOptions::Sensitivity)) {
-    OLED::printNumber(getSettingValue(SettingsOptions::Sensitivity), 1, VALUE_FONT, false);
+    Display::printNumber(getSettingValue(SettingsOptions::Sensitivity), 1, VALUE_FONT, false);
   } else {
-    OLED::drawUnavailableIcon();
+    Display::drawUnavailableIcon();
   }
 }
 static bool showSleepOptions(void) { return getSettingValue(SettingsOptions::Sensitivity) > 0; }
@@ -762,17 +792,17 @@ static void setSleepTemp(void) {
   setSettingValue(SettingsOptions::SleepTemp, temp);
 }
 
-static void displaySleepTemp(void) { OLED::printNumber(getSettingValue(SettingsOptions::SleepTemp), 3, VALUE_FONT); }
+static void displaySleepTemp(void) { Display::printNumber(getSettingValue(SettingsOptions::SleepTemp), 3, VALUE_FONT); }
 
 static void displaySleepTime(void) {
   if (getSettingValue(SettingsOptions::SleepTime) == 0) {
-    OLED::drawUnavailableIcon();
+    Display::drawUnavailableIcon();
   } else if (getSettingValue(SettingsOptions::SleepTime) < 6) {
-    OLED::printNumber(getSettingValue(SettingsOptions::SleepTime) * 10, 2, VALUE_FONT);
-    OLED::print(VALUE_SYMBOL(Seconds), VALUE_FONT);
+    Display::printNumber(getSettingValue(SettingsOptions::SleepTime) * 10, 2, VALUE_FONT);
+    Display::print(VALUE_SYMBOL(Seconds), VALUE_FONT);
   } else {
-    OLED::printNumber(getSettingValue(SettingsOptions::SleepTime) - 5, 2, VALUE_FONT);
-    OLED::print(VALUE_SYMBOL(Minutes), VALUE_FONT);
+    Display::printNumber(getSettingValue(SettingsOptions::SleepTime) - 5, 2, VALUE_FONT);
+    Display::print(VALUE_SYMBOL(Minutes), VALUE_FONT);
   }
 }
 
@@ -780,30 +810,30 @@ static void displaySleepTime(void) {
 
 static void displayShutdownTime(void) {
   if (getSettingValue(SettingsOptions::ShutdownTime) == 0) {
-    OLED::drawUnavailableIcon();
+    Display::drawUnavailableIcon();
   } else {
-    OLED::printNumber(getSettingValue(SettingsOptions::ShutdownTime), 2, VALUE_FONT);
-    OLED::print(VALUE_SYMBOL(Minutes), VALUE_FONT);
+    Display::printNumber(getSettingValue(SettingsOptions::ShutdownTime), 2, VALUE_FONT);
+    Display::print(VALUE_SYMBOL(Minutes), VALUE_FONT);
   }
 }
 
 #ifdef HALL_SENSOR
 static void displayHallEffect(void) {
   if (getSettingValue(SettingsOptions::HallEffectSensitivity)) {
-    OLED::printNumber(getSettingValue(SettingsOptions::HallEffectSensitivity), 1, VALUE_FONT, false);
+    Display::printNumber(getSettingValue(SettingsOptions::HallEffectSensitivity), 1, VALUE_FONT, false);
   } else {
-    OLED::drawUnavailableIcon();
+    Display::drawUnavailableIcon();
   }
 }
 static bool showHallEffect(void) { return getHallSensorFitted(); }
 static void displayHallEffectSleepTime(void) {
   if (getSettingValue(SettingsOptions::HallEffectSleepTime)) {
-    OLED::printNumber(getSettingValue(SettingsOptions::HallEffectSleepTime) * 5, 2, VALUE_FONT, false);
+    Display::printNumber(getSettingValue(SettingsOptions::HallEffectSleepTime) * 5, 2, VALUE_FONT, false);
   } else {
     // When sleep time is set to zero, we sleep for 1 second anyways. This is the default.
-    OLED::printNumber(1, 2, VALUE_FONT, false);
+    Display::printNumber(1, 2, VALUE_FONT, false);
   }
-  OLED::print(VALUE_SYMBOL(Seconds), VALUE_FONT);
+  Display::print(VALUE_SYMBOL(Seconds), VALUE_FONT);
 }
 #endif /* HALL_SENSOR */
 
@@ -848,11 +878,11 @@ static void displaySolderingTipType(void) {
   // Tip names embed a newline; drawChar only wraps at y==0, so anchor a
   // right-aligned, two-line block at the top of the panel.
   const char *name = lookupTipName();
-  OLED::setCursor(OLED_WIDTH - tipNameBlockWidth(name) - 2, 0);
-  OLED::print(name, FontStyle::SMALL, 255, OLED::getCursorX());
+  Display::setCursor(DISPLAY_WIDTH - tipNameBlockWidth(name) - 2, 0);
+  Display::print(name, FontStyle::SMALL, 255, Display::getCursorX());
 #else
   // TODO wrapping X value
-  OLED::print(lookupTipName(), FontStyle::SMALL, 255, OLED::getCursorX());
+  Display::print(lookupTipName(), FontStyle::SMALL, 255, Display::getCursorX());
 #endif
 }
 // If there is no detection, and no options, max is 0
@@ -896,9 +926,9 @@ static void setTempF(void) {
 static void displayTempF(void) {
 #ifdef OLED_128x32
   // "°C"/"°F" is two small glyphs; right-align it so it stays on screen, centred
-  OLED::setCursor(OLED_WIDTH - (2 * 8) - 2, VALUE_Y);
+  Display::setCursor(DISPLAY_WIDTH - (2 * 8) - 2, VALUE_Y);
 #endif
-  OLED::printSymbolDeg(VALUE_FONT);
+  Display::printSymbolDeg(VALUE_FONT);
 }
 
 #ifndef NO_DISPLAY_ROTATE
@@ -907,10 +937,10 @@ static void setDisplayRotation(void) {
   nextSettingValue(SettingsOptions::OrientationMode);
   switch (getSettingValue(SettingsOptions::OrientationMode)) {
   case orientationMode_t::RIGHT:
-    OLED::setRotation(false);
+    Display::setRotation(false);
     break;
   case orientationMode_t::LEFT:
-    OLED::setRotation(true);
+    Display::setRotation(true);
     break;
   case orientationMode_t::AUTO:
     // do nothing on auto
@@ -939,25 +969,27 @@ static void displayDisplayRotation(void) {
 
 #endif /* NO_DISPLAY_ROTATE */
 
-static void displayCoolingBlinkEnabled(void) { OLED::drawCheckbox(getSettingValue(SettingsOptions::CoolingTempBlink)); }
+static void displayCoolingBlinkEnabled(void) { Display::drawCheckbox(getSettingValue(SettingsOptions::CoolingTempBlink)); }
 
-static void displayBuzzerEnabled(void) { OLED::drawCheckbox(getSettingValue(SettingsOptions::BuzzerEnabled)); }
+static void displayBuzzerEnabled(void) { Display::drawCheckbox(getSettingValue(SettingsOptions::BuzzerEnabled)); }
 
 #ifdef STATUS_LED_SETTING
 static void displayLEDMode(void) {
   if (getSettingValue(SettingsOptions::LEDMode)) {
-    OLED::printNumber(getSettingValue(SettingsOptions::LEDMode), 1, VALUE_FONT, false);
+    Display::printNumber(getSettingValue(SettingsOptions::LEDMode), 1, VALUE_FONT, false);
   } else {
-    OLED::drawUnavailableIcon(); // Off
+    Display::drawUnavailableIcon(); // Off
   }
 }
 #endif /* STATUS_LED_SETTING */
 
 static void displayScrollSpeed(void) { printValue(translatedString((getSettingValue(SettingsOptions::DescriptionScrollSpeed)) ? Tr->SettingFastChar : Tr->SettingSlowChar)); }
 
-static void displayReverseButtonTempChangeEnabled(void) { OLED::drawCheckbox(getSettingValue(SettingsOptions::ReverseButtonTempChangeEnabled)); }
+static void displayReverseButtonTempChangeEnabled(void) { Display::drawCheckbox(getSettingValue(SettingsOptions::ReverseButtonTempChangeEnabled)); }
 
-static void displayReverseButtonSettings(void) { OLED::drawCheckbox(getSettingValue(SettingsOptions::ReverseButtonSettings)); }
+#ifndef HAS_OK_BUTTON
+static void displayReverseButtonSettings(void) { Display::drawCheckbox(getSettingValue(SettingsOptions::ReverseButtonSettings)); }
+#endif
 
 static void displayAnimationSpeed(void) {
   switch (getSettingValue(SettingsOptions::AnimationSpeed)) {
@@ -971,53 +1003,53 @@ static void displayAnimationSpeed(void) {
     printValue(translatedString(Tr->SettingFastChar));
     break;
   default:
-    OLED::drawUnavailableIcon();
+    Display::drawUnavailableIcon();
     break;
   }
 }
 
 static bool displayAnimationOptions(void) { return getSettingValue(SettingsOptions::AnimationSpeed) > 0; }
-static void displayAnimationLoop(void) { OLED::drawCheckbox(getSettingValue(SettingsOptions::AnimationLoop)); }
+static void displayAnimationLoop(void) { Display::drawCheckbox(getSettingValue(SettingsOptions::AnimationLoop)); }
 
 static void displayBrightnessLevel(void) {
-  OLED::printNumber((getSettingValue(SettingsOptions::OLEDBrightness) / BRIGHTNESS_STEP + 1), 1, VALUE_FONT);
+  Display::printNumber((getSettingValue(SettingsOptions::DisplayBrightness) / BRIGHTNESS_STEP + 1), 1, VALUE_FONT);
   // While not optimal to apply this here, it is _very_ convenient
-  OLED::setBrightness(getSettingValue(SettingsOptions::OLEDBrightness));
+  Display::setBrightness(getSettingValue(SettingsOptions::DisplayBrightness));
 }
 
 static void displayInvertColor(void) {
-  OLED::drawCheckbox(getSettingValue(SettingsOptions::OLEDInversion));
+  Display::drawCheckbox(getSettingValue(SettingsOptions::DisplayInversion));
   // While not optimal to apply this here, it is _very_ convenient
-  OLED::setInverseDisplay(getSettingValue(SettingsOptions::OLEDInversion));
+  Display::setInverseDisplay(getSettingValue(SettingsOptions::DisplayInversion));
 }
 
 static void displayLogoTime(void) {
   switch (getSettingValue(SettingsOptions::LOGOTime)) {
   case logoMode_t::SKIP:
-    OLED::drawUnavailableIcon();
+    Display::drawUnavailableIcon();
     break;
   case logoMode_t::ONETIME:
-    OLED::drawArea(OLED_WIDTH - OLED_HEIGHT - 2, 0, OLED_HEIGHT, OLED_HEIGHT, RepeatOnce);
+    Display::drawArea(DISPLAY_WIDTH - DISPLAY_HEIGHT - 2, 0, DISPLAY_HEIGHT, DISPLAY_HEIGHT, RepeatOnce);
     break;
   case logoMode_t::INFINITY:
-    OLED::drawArea(OLED_WIDTH - OLED_HEIGHT - 2, 0, OLED_HEIGHT, OLED_HEIGHT, RepeatInf);
+    Display::drawArea(DISPLAY_WIDTH - DISPLAY_HEIGHT - 2, 0, DISPLAY_HEIGHT, DISPLAY_HEIGHT, RepeatInf);
     break;
   default:
-    OLED::printNumber(getSettingValue(SettingsOptions::LOGOTime), 1, VALUE_FONT);
-    OLED::print(VALUE_SYMBOL(Seconds), VALUE_FONT);
+    Display::printNumber(getSettingValue(SettingsOptions::LOGOTime), 1, VALUE_FONT);
+    Display::print(VALUE_SYMBOL(Seconds), VALUE_FONT);
     break;
   }
 }
 
-static void displayAdvancedIDLEScreens(void) { OLED::drawCheckbox(getSettingValue(SettingsOptions::DetailedIDLE)); }
+static void displayAdvancedIDLEScreens(void) { Display::drawCheckbox(getSettingValue(SettingsOptions::DetailedIDLE)); }
 
-static void displayAdvancedSolderingScreens(void) { OLED::drawCheckbox(getSettingValue(SettingsOptions::DetailedSoldering)); }
+static void displayAdvancedSolderingScreens(void) { Display::drawCheckbox(getSettingValue(SettingsOptions::DetailedSoldering)); }
 
 #ifdef BLE_ENABLED
 static void displayBluetoothLE(void) {
   switch (getSettingValue(SettingsOptions::BluetoothLE)) {
   case 0:
-    OLED::drawUnavailableIcon();
+    Display::drawUnavailableIcon();
     break;
   case 1:
     printValue(translatedString(Tr->SettingBLEOnChar));
@@ -1026,7 +1058,7 @@ static void displayBluetoothLE(void) {
     printValue(translatedString(Tr->SettingBLEReadOnlyChar));
     break;
   default:
-    OLED::drawUnavailableIcon();
+    Display::drawUnavailableIcon();
     break;
   }
 }
@@ -1034,10 +1066,10 @@ static void displayBluetoothLE(void) {
 
 static void displayPowerLimit(void) {
   if (getSettingValue(SettingsOptions::PowerLimit) == 0) {
-    OLED::drawUnavailableIcon();
+    Display::drawUnavailableIcon();
   } else {
-    OLED::printNumber(getSettingValue(SettingsOptions::PowerLimit), 3, VALUE_FONT);
-    OLED::print(VALUE_SYMBOL(Watts), VALUE_FONT);
+    Display::printNumber(getSettingValue(SettingsOptions::PowerLimit), 3, VALUE_FONT);
+    Display::print(VALUE_SYMBOL(Watts), VALUE_FONT);
   }
 }
 
@@ -1053,21 +1085,21 @@ static void setCalibrate(void) {
   }
 }
 
-static void displayCalibrate(void) { OLED::drawCheckbox(getSettingValue(SettingsOptions::CalibrateCJC)); }
+static void displayCalibrate(void) { Display::drawCheckbox(getSettingValue(SettingsOptions::CalibrateCJC)); }
 
 static void setCalibrateVIN(void) {
   // Jump to the voltage calibration subscreen
-  OLED::clearScreen();
+  Display::clearScreen();
 
   for (;;) {
-    OLED::setCursor(25, 0);
+    Display::setCursor(25, 0);
     uint16_t voltage = getInputVoltageX10(getSettingValue(SettingsOptions::VoltageDiv), 0);
-    OLED::printNumber(voltage / 10, 2, VALUE_FONT);
-    OLED::print(VALUE_SYMBOL(Dot), VALUE_FONT);
-    OLED::printNumber(voltage % 10, 1, VALUE_FONT, false);
-    OLED::print(VALUE_SYMBOL(Volts), VALUE_FONT);
-    OLED::setCursor(0, VALUE_Y + 8); // below the readout (which is 16px tall on 128x32)
-    OLED::printNumber(getSettingValue(SettingsOptions::VoltageDiv), 3, FontStyle::SMALL);
+    Display::printNumber(voltage / 10, 2, VALUE_FONT);
+    Display::print(VALUE_SYMBOL(Dot), VALUE_FONT);
+    Display::printNumber(voltage % 10, 1, VALUE_FONT, false);
+    Display::print(VALUE_SYMBOL(Volts), VALUE_FONT);
+    Display::setCursor(0, VALUE_Y + 8); // below the readout (which is 16px tall on 128x32)
+    Display::printNumber(getSettingValue(SettingsOptions::VoltageDiv), 3, FontStyle::SMALL);
 
     switch (getButtonState()) {
     case BUTTON_F_SHORT:
@@ -1080,10 +1112,10 @@ static void setCalibrateVIN(void) {
     case BUTTON_F_LONG:
     case BUTTON_B_LONG:
       saveSettings();
-      OLED::clearScreen();
-      OLED::setCursor(0, 0);
+      Display::clearScreen();
+      Display::setCursor(0, 0);
       warnUser(translatedString(Tr->CalibrationDone), getButtonState());
-      OLED::refresh();
+      Display::refresh();
       waitForButtonPressOrTimeout(0.5 * TICKS_SECOND);
       return;
     case BUTTON_NONE:
@@ -1091,35 +1123,35 @@ static void setCalibrateVIN(void) {
       break;
     }
 
-    OLED::refresh();
+    Display::refresh();
     osDelay(40);
   }
 }
 
 static void displayPowerPulse(void) {
   if (getSettingValue(SettingsOptions::KeepAwakePulse)) {
-    OLED::printNumber(getSettingValue(SettingsOptions::KeepAwakePulse) / 10, 1, VALUE_FONT);
-    OLED::print(VALUE_SYMBOL(Dot), VALUE_FONT);
-    OLED::printNumber(getSettingValue(SettingsOptions::KeepAwakePulse) % 10, 1, VALUE_FONT);
+    Display::printNumber(getSettingValue(SettingsOptions::KeepAwakePulse) / 10, 1, VALUE_FONT);
+    Display::print(VALUE_SYMBOL(Dot), VALUE_FONT);
+    Display::printNumber(getSettingValue(SettingsOptions::KeepAwakePulse) % 10, 1, VALUE_FONT);
   } else {
-    OLED::drawUnavailableIcon();
+    Display::drawUnavailableIcon();
   }
 }
 
 static bool showPowerPulseOptions(void) { return getSettingValue(SettingsOptions::KeepAwakePulse) > 0; }
 
-static void displayPowerPulseWait(void) { OLED::printNumber(getSettingValue(SettingsOptions::KeepAwakePulseWait), 1, VALUE_FONT); }
+static void displayPowerPulseWait(void) { Display::printNumber(getSettingValue(SettingsOptions::KeepAwakePulseWait), 1, VALUE_FONT); }
 
-static void displayPowerPulseDuration(void) { OLED::printNumber(getSettingValue(SettingsOptions::KeepAwakePulseDuration), 1, VALUE_FONT); }
+static void displayPowerPulseDuration(void) { Display::printNumber(getSettingValue(SettingsOptions::KeepAwakePulseDuration), 1, VALUE_FONT); }
 
 static void setResetSettings(void) {
   if (userConfirmation(translatedString(Tr->SettingsResetWarning))) {
     resetSettings();
-    OLED::clearScreen();
+    Display::clearScreen();
     while (!warnUser(translatedString(Tr->ResetOKMessage), getButtonState())) {
-      OLED::refresh();
+      Display::refresh();
       vTaskDelay(TICKS_100MS);
-      OLED::clearScreen();
+      Display::clearScreen();
     }
     reboot();
   }
@@ -1132,7 +1164,7 @@ static bool animOpenState = false;
 static void displayMenu(size_t index) {
   // Call into the menu
   // Draw title
-  OLED::printWholeScreen(translatedString(Tr->SettingsMenuEntries[index]));
+  Display::printWholeScreen(translatedString(Tr->SettingsMenuEntries[index]));
   static TickType_t menuSwitchLoopTick = 0;
   static size_t     menuCurrentIndex   = sizeof(rootSettingsMenu) + 1;
   TickType_t        step               = TICKS_100MS * 5;
@@ -1168,7 +1200,8 @@ static void displayMenu(size_t index) {
   // 16 pixel wide image
   // less 2 pixel wide scrolling indicator
 
-  OLED::drawArea(OLED_WIDTH - SETTINGS_ICON_WIDTH - 2, 0, SETTINGS_ICON_WIDTH, SETTINGS_ICON_HEIGHT, (&SettingsMenuIcons[index][(SETTINGS_ICON_WIDTH * (SETTINGS_ICON_HEIGHT / 8)) * currentFrame]));
+  Display::drawArea(DISPLAY_WIDTH - SETTINGS_ICON_WIDTH - 2, 0, SETTINGS_ICON_WIDTH, SETTINGS_ICON_HEIGHT,
+                    (&SettingsMenuIcons[index][(SETTINGS_ICON_WIDTH * (SETTINGS_ICON_HEIGHT / 8)) * currentFrame]));
 }
 
 #if defined(POW_DC) || defined(POW_QC) || defined(POW_PD)

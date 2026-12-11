@@ -73,6 +73,9 @@ uint16_t getInputVoltageX10(uint16_t divisor, uint8_t sample);
 // !! Returns 1 if held down, 0 if released
 uint8_t getButtonA();
 uint8_t getButtonB();
+#ifdef HAS_OK_BUTTON
+uint8_t getButtonOK();
+#endif
 
 // This is a work around that will be called if I2C starts to bug out
 // This should toggle the SCL line until SDA goes high to end the current transaction
@@ -122,6 +125,18 @@ enum StatusLED {
 void setStatusLED(const enum StatusLED state);
 
 void setBuzzer(bool on);
+
+// Set the LCD backlight, uses the DisplayBrightness setting range. 0 is off.
+void setBacklight(uint8_t brightness);
+
+// Set the button backlight, uses the DisplayBrightness setting range. 0 is off.
+// In standby one LED is on and slowly fades up to brightness and back.
+void setButtonBacklight(uint8_t brightness, bool standby);
+
+#ifdef POW_CH224
+// Set the CH224K CFG2 and CFG3 pins, see CH224K.cpp
+void setCH224KPins(bool cfg2, bool cfg3);
+#endif
 
 // preStartChecks are run until they return 0
 // By the PID, after each ADC sample comes in

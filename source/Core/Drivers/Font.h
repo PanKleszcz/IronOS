@@ -11,6 +11,13 @@
 #define FONT_H_
 #include "Translation.h"
 
+enum class FontStyle {
+  SMALL,
+  LARGE,
+  EXTRAS,
+  TINY, // Always the 6x8 font; identical to SMALL on 96x16 panels, the compact font on 128x32
+};
+
 #define FONT_12_WIDTH 12
 // THE MAIN FONTS ARE NO LONGER HERE, MOVED TO PYTHON AUTO GEN
 // THESE ARE ONLY THE SYMBOL FONTS
@@ -93,8 +100,8 @@
       0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xC0, 0x30, 0x0C, 0x02, 0xF1, 0xF1, 0xF1, 0x02, 0x0C, 0x30, 0xC0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
       0x00, 0x00, 0x00, 0xC0, 0xB0, 0x8C, 0x83, 0x80, 0x80, 0x80, 0x80, 0xB3, 0xB3, 0xB3, 0x80, 0x80, 0x80, 0x80, 0x83, 0x8C, 0xB0, 0xC0, 0x00, 0x00};
   
-  #if defined(MODEL_S60) || defined(MODEL_S60P) || defined(MODEL_TS101) || defined(MODEL_T55) || defined(MODEL_S99) || defined(MODEL_Si012ProMax) || defined(MODEL_HS01)
-    #if defined(MODEL_S60) || defined(MODEL_S60P) || defined(MODEL_S99) || defined(MODEL_Si012ProMax) || defined(MODEL_HS01)
+  #if defined(MODEL_S60) || defined(MODEL_S60P) || defined(MODEL_TS101) || defined(MODEL_T55) || defined(MODEL_S99) || defined(MODEL_Si012ProMax) || defined(MODEL_HS01) || defined(MODEL_HS02)
+    #if defined(MODEL_S60) || defined(MODEL_S60P) || defined(MODEL_S99) || defined(MODEL_Si012ProMax) || defined(MODEL_HS01) || defined(MODEL_HS02)
     const uint8_t buttonA[] = {
         // width = 56
         // height = 32

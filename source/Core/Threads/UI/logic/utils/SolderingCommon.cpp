@@ -17,7 +17,7 @@ bool checkExitSoldering(void) {
   if (isTipShorted()) {
     currentTempTargetDegC = 0;
     warnUser(translatedString(Tr->WarningTipShorted), BUTTON_NONE);
-    OLED::refresh();
+    Display::refresh();
     GUIDelay();
     waitForButtonPress();
     lastButtonTime = xTaskGetTickCount();

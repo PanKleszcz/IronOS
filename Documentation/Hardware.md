@@ -105,3 +105,17 @@ The KAIWEETS KETS02 is the same board. It uses the same `HS01` build.
 - There is no BLE. The WCH BLE stack does not fit in the remaining RAM.
 
 The pin map comes from the stock firmware. Refer to [#1614](https://github.com/Ralim/IronOS/issues/1614).
+
+### FNIRSI HS-02
+
+There are two builds. `HS02A` is for the C245 tips. `HS02B` is for the C210 tips.
+
+- The MCU is a Nsing N32L403 (Cortex-M4, 128 KiB flash, 24 KiB RAM).
+- The Fnirsi bootloader stays on the iron. It takes the `.bin` file, which has a Fnirsi header. There is no DFU file.
+- The iron has USB-C only. A CH224K requests a fixed PD voltage (9, 12, 15 or 20 V). There is no PPS, EPR or QC.
+- IronOS cannot read the current that the charger can supply. With a weak charger, set a power limit.
+- The display is a 160x80 color LCD with an ST7735 controller. The UI uses the 128x32 layout in the middle of the LCD.
+- There are three buttons: +, - and OK.
+- The motion sensor is a KXTJ3 accelerometer.
+- IronOS measures the tip resistance and uses it for the power calculation.
+- The tip control uses a PI controller with feedforward.

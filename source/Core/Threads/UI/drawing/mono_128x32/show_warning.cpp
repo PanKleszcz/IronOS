@@ -1,9 +1,9 @@
 #include "Buttons.hpp"
 #include "OperatingModeUtilities.h"
 #include "OperatingModes.h"
-#ifdef OLED_128x32
+#if defined(OLED_128x32) && !defined(LCD_160x80)
 bool warnUser(const char *warning, const ButtonState buttons) {
-  OLED::clearScreen();
+  Display::clearScreen();
   // Centre the warning on the panel instead of top-left aligning it.
   const uint8_t *text = reinterpret_cast<const uint8_t *>(warning);
   FontStyle      font = FontStyle::SMALL;
@@ -33,16 +33,16 @@ bool warnUser(const char *warning, const ButtonState buttons) {
     }
   }
   widest    = (chars > widest) ? chars : widest;
-  int16_t x = (OLED_WIDTH - static_cast<int16_t>(widest * charWidth)) / 2;
-  int16_t y = (OLED_HEIGHT - static_cast<int16_t>(lines * lineHeight)) / 2;
+  int16_t x = (DISPLAY_WIDTH - static_cast<int16_t>(widest * charWidth)) / 2;
+  int16_t y = (DISPLAY_HEIGHT - static_cast<int16_t>(lines * lineHeight)) / 2;
   if (x < 0) {
     x = 0;
   }
   if (y < 0) {
     y = 0;
   }
-  OLED::setCursor(x, y);
-  OLED::print(reinterpret_cast<const char *>(text), font, 255, x); // soft_x_limit=x wraps a second line under the first
+  Display::setCursor(x, y);
+  Display::print(reinterpret_cast<const char *>(text), font, 255, x); // soft_x_limit=x wraps a second line under the first
   // Also timeout after 5 seconds
   if ((xTaskGetTickCount() - lastButtonTime) > TICKS_SECOND * 5) {
     return true;

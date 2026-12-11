@@ -56,21 +56,38 @@ OperatingMode handleSolderingButtons(const ButtonState buttons, guiContext *cxt)
     cxt->scratch_state.state2 = 0;
     cxt->scratch_state.state1 = 0;
     break;
+#ifdef HAS_OK_BUTTON
+  // Long Up stops the heater like OK. Long Down is boost, see below.
+  case BUTTON_OK_SHORT:
+  case BUTTON_BOTH:
+  case BUTTON_B_LONG:
+    cxt->transitionMode = detailedView ? TransitionAnimation::None : TransitionAnimation::Right;
+    return OperatingMode::HomeScreen;
+  case BUTTON_F_SHORT:
+    adjustSolderingTemp(getSettingValue(SettingsOptions::TempChangeShortStep));
+    cxt->transitionMode = TransitionAnimation::Left;
+    return OperatingMode::TemperatureAdjust;
+  case BUTTON_B_SHORT:
+    adjustSolderingTemp(-getSettingValue(SettingsOptions::TempChangeShortStep));
+    cxt->transitionMode = TransitionAnimation::Left;
+    return OperatingMode::TemperatureAdjust;
+#else
   case BUTTON_BOTH:
   /*Fall through*/
   case BUTTON_B_LONG:
     cxt->transitionMode = detailedView ? TransitionAnimation::None : TransitionAnimation::Right;
     return OperatingMode::HomeScreen;
+  case BUTTON_F_SHORT:
+  case BUTTON_B_SHORT:
+    cxt->transitionMode = TransitionAnimation::Left;
+    return OperatingMode::TemperatureAdjust;
+#endif
   case BUTTON_F_LONG:
     // if boost mode is enabled turn it on
     if (getSettingValue(SettingsOptions::BoostTemp)) {
       cxt->scratch_state.state2 = 1;
     }
     break;
-  case BUTTON_F_SHORT:
-  case BUTTON_B_SHORT:
-    cxt->transitionMode = TransitionAnimation::Left;
-    return OperatingMode::TemperatureAdjust;
   case BUTTON_BOTH_LONG:
     if (getSettingValue(SettingsOptions::LockingMode)) {
       // Lock buttons
@@ -104,6 +121,7 @@ OperatingMode gui_solderingMode(const ButtonState buttons, guiContext *cxt) {
    * --> Long hold back button to exit
    * --> Double button to exit
    * --> Long hold double button to toggle key lock
+   * With HAS_OK_BUTTON: Down/Up raise/lower the temperature, Down long is boost, OK exits
    */
 
   // Update the setpoints for the temperature

@@ -144,6 +144,12 @@
 #define OLED_INTERNAL_IREF
 // The CH224K negotiates PD on its own, so to IronOS this is a DC input (see Power.cpp)
 #define POW_DC             1
+#define POW_CH224             // Voltage selected with the CFG2 and CFG3 pins, see CH224K.cpp
+// CH224K level: 0 to 3 for 9V, 12V, 15V, 20V, 4 for auto
+#define QC_VOLTAGE_MIN     0
+#define QC_VOLTAGE_MAX     4
+#define QC_VOLTAGE_STEP    1
+#define QC_VOLTAGE_DEFAULT 4
 #define DC_MIN_VOLTAGE_X10 75 // Same cut-off as the stock firmware; the 9 V PD level can read less than 9.0 V
 #define GPIO_VIBRATION        // Ball/vibration switch, no accelerometer
 #define NEEDS_VBUS_PROBE   0

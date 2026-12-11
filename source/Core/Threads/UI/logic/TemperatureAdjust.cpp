@@ -1,6 +1,37 @@
 #include "OperatingModes.h"
 #include "ui_drawing.hpp"
 
+void adjustSolderingTemp(int16_t delta) {
+  // If buttons are flipped; flip the delta
+  if (getSettingValue(SettingsOptions::ReverseButtonTempChangeEnabled)) {
+    delta = -delta;
+  }
+  if (delta == 0) {
+    return;
+  }
+  // constrain between the set temp limits, i.e. 10-450 C
+  int16_t newTemp = getSettingValue(SettingsOptions::SolderingTemp);
+  newTemp += delta;
+  // Round to nearest increment of delta
+  delta   = abs(delta);
+  newTemp = (newTemp / delta) * delta;
+
+  if (getSettingValue(SettingsOptions::TemperatureInF)) {
+    if (newTemp > MAX_TEMP_F) {
+      newTemp = MAX_TEMP_F;
+    } else if (newTemp < MIN_TEMP_F) {
+      newTemp = MIN_TEMP_F;
+    }
+  } else {
+    if (newTemp > MAX_TEMP_C) {
+      newTemp = MAX_TEMP_C;
+    } else if (newTemp < MIN_TEMP_C) {
+      newTemp = MIN_TEMP_C;
+    }
+  }
+  setSettingValue(SettingsOptions::SolderingTemp, (uint16_t)newTemp);
+}
+
 OperatingMode gui_solderingTempAdjust(const ButtonState buttonIn, guiContext *cxt) {
 
   currentTempTargetDegC              = 0; // Turn off heater while adjusting temp
@@ -8,6 +39,10 @@ OperatingMode gui_solderingTempAdjust(const ButtonState buttonIn, guiContext *cx
   uint32_t   *autoRepeatTimer        = &(cxt->scratch_state.state3);
   uint16_t   *autoRepeatAcceleration = &(cxt->scratch_state.state2);
   ButtonState buttons                = buttonIn;
+#ifdef HAS_OK_BUTTON
+  // Up/Down open this screen, a held button keeps changing the temperature
+  *waitForRelease = 1;
+#endif
   if (*waitForRelease == 0) {
     // When we first enter we wait for the user to release buttons before enabling changes
     if (buttons != BUTTON_NONE) {
@@ -23,6 +58,9 @@ OperatingMode gui_solderingTempAdjust(const ButtonState buttonIn, guiContext *cx
     // stay
     (*autoRepeatAcceleration) = 0;
     break;
+#ifdef HAS_OK_BUTTON
+  case BUTTON_OK_SHORT:
+#endif
   case BUTTON_BOTH:
     // exit
     saveSettings();
@@ -54,33 +92,7 @@ OperatingMode gui_solderingTempAdjust(const ButtonState buttonIn, guiContext *cx
   if ((PRESS_ACCEL_INTERVAL_MAX - (*autoRepeatAcceleration)) < PRESS_ACCEL_INTERVAL_MIN) {
     (*autoRepeatAcceleration) = PRESS_ACCEL_INTERVAL_MAX - PRESS_ACCEL_INTERVAL_MIN;
   }
-  // If buttons are flipped; flip the delta
-  if (getSettingValue(SettingsOptions::ReverseButtonTempChangeEnabled)) {
-    delta = -delta;
-  }
-  if (delta != 0) {
-    // constrain between the set temp limits, i.e. 10-450 C
-    int16_t newTemp = getSettingValue(SettingsOptions::SolderingTemp);
-    newTemp += delta;
-    // Round to nearest increment of delta
-    delta   = abs(delta);
-    newTemp = (newTemp / delta) * delta;
-
-    if (getSettingValue(SettingsOptions::TemperatureInF)) {
-      if (newTemp > MAX_TEMP_F) {
-        newTemp = MAX_TEMP_F;
-      } else if (newTemp < MIN_TEMP_F) {
-        newTemp = MIN_TEMP_F;
-      }
-    } else {
-      if (newTemp > MAX_TEMP_C) {
-        newTemp = MAX_TEMP_C;
-      } else if (newTemp < MIN_TEMP_C) {
-        newTemp = MIN_TEMP_C;
-      }
-    }
-    setSettingValue(SettingsOptions::SolderingTemp, (uint16_t)newTemp);
-  }
+  adjustSolderingTemp(delta);
   ui_draw_temperature_change();
 
   if (xTaskGetTickCount() - lastButtonTime > (TICKS_SECOND * 3)) {

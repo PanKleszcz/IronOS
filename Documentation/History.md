@@ -1,5 +1,37 @@
 # Version Changes
 
+## v0.05
+
+ - Buzzer driven by hardware PWM (TIM2), tip PWM cycle moved to TIM4
+ - Use the measured tip resistance for power calculation
+ - Timer based delay_ms instead of a busy loop
+ - Code cleanup
+
+## v0.04
+
+ - Fnirsi HS-02A and HS-02B release
+ - Rebase onto IronOS v2.24
+ - Add HS-02B (C210 tips) target
+ - New PI tip controller with feedforward
+ - Three button support (OK button)
+ - USB-PD trigger voltage selection via CH224K
+ - Fix thermal runaway check
+
+## v0.03
+
+ - Fnirsi HS-02A release
+ - Fix power limiting implementation
+
+## v0.02
+
+ - Fnirsi HS-02A release
+ - Optimize temperature control parameters
+ - Fix display SPI issues
+
+## v0.01
+
+ - Initial Fnirsi HS-02 release
+
 ## v2.24
 
 ### High level changes

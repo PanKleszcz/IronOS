@@ -21,15 +21,15 @@
 static void printShortDescription(SettingsItemIndex settingsItemIndex, uint16_t cursorCharPosition) {
   // print short description (default single line, explicit double line)
   uint8_t shortDescIndex = static_cast<uint8_t>(settingsItemIndex);
-  OLED::printWholeScreen(translatedString(Tr->SettingsShortNames[shortDescIndex]));
+  Display::printWholeScreen(translatedString(Tr->SettingsShortNames[shortDescIndex]));
 
   // prepare cursor for value (make room for the scroll indicator)
 #ifdef OLED_128x32
   // The per-setting column is tuned for a 96px panel; on the wider 128px panel
   // shift the value right to keep it edge-aligned, and centre the 16px value font.
-  OLED::setCursor((cursorCharPosition * FONT_12_WIDTH - 2) + (OLED_WIDTH - 96), 8);
+  Display::setCursor((cursorCharPosition * FONT_12_WIDTH - 2) + (DISPLAY_WIDTH - 96), 8);
 #else
-  OLED::setCursor(cursorCharPosition * FONT_12_WIDTH - 2, 0);
+  Display::setCursor(cursorCharPosition * FONT_12_WIDTH - 2, 0);
 #endif
 }
 
@@ -116,6 +116,40 @@ OperatingMode moveToNextEntry(guiContext *cxt) {
   return OperatingMode::SettingsMenu;
 }
 
+#ifdef HAS_OK_BUTTON
+// Move to the next or previous visible entry. Wraps between the first and the last entry.
+static OperatingMode moveEntry(guiContext *cxt, bool forward) {
+  uint16_t *mainEntry         = &(cxt->scratch_state.state1);
+  uint16_t *subEntry          = &(cxt->scratch_state.state2);
+  uint16_t *currentMenuLength = &(cxt->scratch_state.state5);
+  uint16_t *isRenderingHelp   = &(cxt->scratch_state.state6);
+
+  if (*isRenderingHelp) {
+    *isRenderingHelp = 0;
+    return OperatingMode::SettingsMenu;
+  }
+  const bool      inRoot = (*subEntry == 0);
+  const menuitem *menu   = inRoot ? rootSettingsMenu : subSettingsMenus[*mainEntry];
+  uint16_t       *entry  = inRoot ? mainEntry : subEntry;
+  const uint16_t  offset = inRoot ? 0 : 1;
+  uint16_t        count  = 0;
+  while (menu[count].draw != nullptr) {
+    count++;
+  }
+  uint16_t index = *entry - offset;
+  for (uint16_t step = 1; step < count; step++) {
+    index = forward ? ((index + 1) % count) : ((index + count - 1) % count);
+    if (menu[index].isVisible == nullptr || menu[index].isVisible()) {
+      *entry              = index + offset;
+      *currentMenuLength  = 0;
+      cxt->transitionMode = forward ? TransitionAnimation::Down : TransitionAnimation::Up;
+      break;
+    }
+  }
+  return OperatingMode::SettingsMenu;
+}
+#endif
+
 OperatingMode gui_SettingsMenu(const ButtonState buttons, guiContext *cxt) {
   // Render out the current settings menu
   // State 1 -> Root menu
@@ -159,12 +193,12 @@ OperatingMode gui_SettingsMenu(const ButtonState buttons, guiContext *cxt) {
     }
 
     // The height of the indicator is screen res height / total menu entries
-    uint8_t indicatorHeight = OLED_HEIGHT / *currentMenuLength;
+    uint8_t indicatorHeight = DISPLAY_HEIGHT / *currentMenuLength;
     if (indicatorHeight == 0) {
       indicatorHeight = 1; // always at least 1 pixel
     }
 
-    uint16_t position = (OLED_HEIGHT * (uint16_t)currentVirtualPosition) / *currentMenuLength;
+    uint16_t position = (DISPLAY_HEIGHT * (uint16_t)currentVirtualPosition) / *currentMenuLength;
 
     bool showScrollbar = true;
 
@@ -183,7 +217,7 @@ OperatingMode gui_SettingsMenu(const ButtonState buttons, guiContext *cxt) {
     showScrollbar |= (xTaskGetTickCount() % (TICKS_SECOND / 4) < (TICKS_SECOND / 8));
 
     if (showScrollbar) {
-      OLED::drawScrollIndicator((uint8_t)position, indicatorHeight);
+      Display::drawScrollIndicator((uint8_t)position, indicatorHeight);
     }
   }
 
@@ -197,9 +231,47 @@ OperatingMode gui_SettingsMenu(const ButtonState buttons, guiContext *cxt) {
     return false;
   };
 
-  // Modify a button value before processing a key press if setting to swap buttons is enabled
-  bool    swapButtonSettings = getSettingValue(SettingsOptions::ReverseButtonSettings);
   uint8_t buttonPress;
+#ifdef HAS_OK_BUTTON
+  // OK changes the value, long OK goes back or exits.
+  // Up and Down move between entries. They are swapped in the right hand orientation.
+  // OK long repeats while held, so it acts once and then waits for a release.
+  constexpr uint8_t BUTTON_PREV_SHORT = 0xF0;
+  constexpr uint8_t BUTTON_PREV_LONG  = 0xF1;
+  constexpr uint8_t BUTTON_BACK       = 0xF2;
+  uint32_t         *okLongArmed       = &(cxt->scratch_state.state7);
+  const bool        swapUpDown        = !Display::getRotation();
+  switch (buttons) {
+  case BUTTON_NONE:
+    *okLongArmed = 1;
+    buttonPress  = BUTTON_NONE;
+    break;
+  case BUTTON_OK_SHORT:
+    buttonPress = BUTTON_F_SHORT;
+    break;
+  case BUTTON_OK_LONG:
+    buttonPress  = *okLongArmed ? BUTTON_BACK : BUTTON_NONE;
+    *okLongArmed = 0;
+    break;
+  case BUTTON_F_SHORT: // Down
+    buttonPress = swapUpDown ? BUTTON_PREV_SHORT : BUTTON_B_SHORT;
+    break;
+  case BUTTON_F_LONG:
+    buttonPress = swapUpDown ? BUTTON_PREV_LONG : BUTTON_B_LONG;
+    break;
+  case BUTTON_B_SHORT: // Up
+    buttonPress = swapUpDown ? BUTTON_B_SHORT : BUTTON_PREV_SHORT;
+    break;
+  case BUTTON_B_LONG:
+    buttonPress = swapUpDown ? BUTTON_B_LONG : BUTTON_PREV_LONG;
+    break;
+  default:
+    buttonPress = BUTTON_NONE;
+    break;
+  }
+#else
+  // Modify a button value before processing a key press if setting to swap buttons is enabled
+  bool swapButtonSettings = getSettingValue(SettingsOptions::ReverseButtonSettings);
   switch (buttons) {
   case BUTTON_F_LONG:
     buttonPress = swapButtonSettings ? BUTTON_B_LONG : BUTTON_F_LONG;
@@ -217,6 +289,7 @@ OperatingMode gui_SettingsMenu(const ButtonState buttons, guiContext *cxt) {
     buttonPress = buttons;
     break;
   }
+#endif
 
   OperatingMode newMode = OperatingMode::SettingsMenu;
   switch (buttonPress) {
@@ -224,7 +297,11 @@ OperatingMode gui_SettingsMenu(const ButtonState buttons, guiContext *cxt) {
     (*autoRepeatAcceleration) = 0; // reset acceleration
     (*autoRepeatTimer)        = 0; // reset acceleration
     break;
+#ifdef HAS_OK_BUTTON
+  case BUTTON_BACK:
+#else
   case BUTTON_BOTH:
+#endif
     if (*subEntry == 0) {
       saveSettings();
       cxt->transitionMode = TransitionAnimation::Left;
@@ -283,8 +360,25 @@ OperatingMode gui_SettingsMenu(const ButtonState buttons, guiContext *cxt) {
     /* Fall through*/
   case BUTTON_B_SHORT:
     // Increment menu item
+#ifdef HAS_OK_BUTTON
+    newMode = moveEntry(cxt, true);
+#else
     newMode = moveToNextEntry(cxt);
+#endif
     break;
+#ifdef HAS_OK_BUTTON
+  case BUTTON_PREV_LONG:
+    if (xTaskGetTickCount() + (*autoRepeatAcceleration) > (*autoRepeatTimer) + PRESS_ACCEL_INTERVAL_MAX) {
+      (*autoRepeatTimer) = xTaskGetTickCount();
+      (*autoRepeatAcceleration) += PRESS_ACCEL_STEP;
+    } else {
+      break;
+    }
+    /* Fall through*/
+  case BUTTON_PREV_SHORT:
+    newMode = moveEntry(cxt, false);
+    break;
+#endif
   default:
     break;
   }

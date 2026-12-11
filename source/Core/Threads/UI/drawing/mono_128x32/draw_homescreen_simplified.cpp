@@ -1,5 +1,5 @@
 #include "ui_drawing.hpp"
-#ifdef OLED_128x32
+#if defined(OLED_128x32) && !defined(LCD_160x80)
 #ifdef OLED_128x32_DENSE_UI // dense layout + compact font, only on models with the flash for it (see Sequre configuration.h)
 
 extern uint8_t buttonAF[sizeof(buttonA)];
@@ -16,34 +16,34 @@ static void drawPowerSourceSmall(int16_t x) {
 #ifdef POW_DC
   if (getIsPoweredByDCIN() && getSettingValue(SettingsOptions::MinDCVoltageCells)) {
     // Lithium pack: keep the battery gauge
-    OLED::setCursor(x + 6, 8);
+    Display::setCursor(x + 6, 8);
     ui_draw_power_source_icon();
     return;
   }
 #endif
   uint32_t voltX10 = getInputVoltageX10(getSettingValue(SettingsOptions::VoltageDiv), 0);
-  OLED::setCursor(x, 8);
-  OLED::printNumber(voltX10 / 10, 2, FontStyle::TINY);
-  OLED::print(SmallSymbolDot, FontStyle::TINY);
-  OLED::printNumber(voltX10 % 10, 1, FontStyle::TINY);
-  OLED::setCursor(x + 9, 16);
-  OLED::print(SmallSymbolVolts, FontStyle::TINY);
+  Display::setCursor(x, 8);
+  Display::printNumber(voltX10 / 10, 2, FontStyle::TINY);
+  Display::print(SmallSymbolDot, FontStyle::TINY);
+  Display::printNumber(voltX10 % 10, 1, FontStyle::TINY);
+  Display::setCursor(x + 9, 16);
+  Display::print(SmallSymbolVolts, FontStyle::TINY);
 #ifdef DUAL_TIP_SOCKETS
-  OLED::setCursor(x + 3, 24);
-  OLED::print(getActiveTipChannel() ? SmallSymbolSocketTS : SmallSymbolSocketT12, FontStyle::TINY);
+  Display::setCursor(x + 3, 24);
+  Display::print(getActiveTipChannel() ? SmallSymbolSocketTS : SmallSymbolSocketT12, FontStyle::TINY);
 #endif
 }
 
 void ui_draw_homescreen_simplified(TemperatureType_t tipTemp) {
-  const bool    leftHanded             = OLED::getRotation();
+  const bool    leftHanded             = Display::getRotation();
   const int16_t buttonAX               = leftHanded ? 71 : 0;
   const int16_t buttonBX               = leftHanded ? 21 : 50;
   const int16_t sourceX                = leftHanded ? 0 : 104;
   bool          tempOnDisplay          = false;
   bool          tipDisconnectedDisplay = false;
 
-  OLED::drawArea(buttonAX, 0, 56, 32, leftHanded ? buttonAF : buttonA);
-  OLED::drawArea(buttonBX, 0, 56, 32, leftHanded ? buttonBF : buttonB);
+  Display::drawArea(buttonAX, 0, 56, 32, leftHanded ? buttonAF : buttonA);
+  Display::drawArea(buttonBX, 0, 56, 32, leftHanded ? buttonBF : buttonB);
   drawPowerSourceSmall(sourceX);
 
   if (tipTemp > 55) {
@@ -58,14 +58,14 @@ void ui_draw_homescreen_simplified(TemperatureType_t tipTemp) {
   if (tempOnDisplay || tipDisconnectedDisplay) {
     // Draw the temp (or the missing tip symbol) over the start soldering button.
     // Clear the whole A pictogram (left handed: it is drawn 3 px further right inside its bitmap)
-    OLED::fillArea(leftHanded ? 74 : 0, 0, leftHanded ? 54 : 50, 32, 0);
+    Display::fillArea(leftHanded ? 74 : 0, 0, leftHanded ? 54 : 50, 32, 0);
     if (!tipDisconnectedDisplay) {
       if (!(getSettingValue(SettingsOptions::CoolingTempBlink) && (xTaskGetTickCount() % 1000 < 300))) {
-        OLED::setCursor(leftHanded ? 78 : 2, 4); // y=4 centres the 24px digits
+        Display::setCursor(leftHanded ? 78 : 2, 4); // y=4 centres the 24px digits
         ui_draw_tip_temperature(true, FontStyle::LARGE);
       }
     } else {
-      OLED::drawArea(buttonAX, 0, 56, 32, leftHanded ? disconnectedTipF : disconnectedTip);
+      Display::drawArea(buttonAX, 0, 56, 32, leftHanded ? disconnectedTipF : disconnectedTip);
     }
   }
 }
@@ -79,15 +79,15 @@ extern uint8_t disconnectedTipF[sizeof(disconnectedTip)];
 void ui_draw_homescreen_simplified(TemperatureType_t tipTemp) {
   bool tempOnDisplay          = false;
   bool tipDisconnectedDisplay = false;
-  if (OLED::getRotation()) {
-    OLED::drawArea(68, 0, 56, 32, buttonAF);
-    OLED::drawArea(12, 0, 56, 32, buttonBF);
-    OLED::setCursor(0, 0);
+  if (Display::getRotation()) {
+    Display::drawArea(68, 0, 56, 32, buttonAF);
+    Display::drawArea(12, 0, 56, 32, buttonBF);
+    Display::setCursor(0, 0);
     ui_draw_power_source_icon();
   } else {
-    OLED::drawArea(0, 0, 56, 32, buttonA);  // Needs to be flipped so button ends up
-    OLED::drawArea(58, 0, 56, 32, buttonB); // on right side of screen
-    OLED::setCursor(116, 0);
+    Display::drawArea(0, 0, 56, 32, buttonA);  // Needs to be flipped so button ends up
+    Display::drawArea(58, 0, 56, 32, buttonB); // on right side of screen
+    Display::setCursor(116, 0);
     ui_draw_power_source_icon();
   }
   tipDisconnectedDisplay = false;
@@ -103,13 +103,13 @@ void ui_draw_homescreen_simplified(TemperatureType_t tipTemp) {
   if (tempOnDisplay || tipDisconnectedDisplay) {
     // draw temp over the start soldering button
     // Location changes on screen rotation
-    if (OLED::getRotation()) {
+    if (Display::getRotation()) {
       // in right handed mode we want to draw over the first part
-      OLED::fillArea(68, 0, 56, 32, 0); // clear the area for the temp
-      OLED::setCursor(68, 4);           // y=4 centres the 24px temp; x=68 over the cleared area
+      Display::fillArea(68, 0, 56, 32, 0); // clear the area for the temp
+      Display::setCursor(68, 4);           // y=4 centres the 24px temp; x=68 over the cleared area
     } else {
-      OLED::fillArea(0, 0, 56, 32, 0); // clear the area
-      OLED::setCursor(12, 4);          // y=4 centres the 24px temp; x=12 nudges it one digit right
+      Display::fillArea(0, 0, 56, 32, 0); // clear the area
+      Display::setCursor(12, 4);          // y=4 centres the 24px temp; x=12 nudges it one digit right
     }
     // If we have a tip connected draw the temp, if not we leave it blank
     if (!tipDisconnectedDisplay) {
@@ -119,11 +119,11 @@ void ui_draw_homescreen_simplified(TemperatureType_t tipTemp) {
       }
     } else {
       // Draw in missing tip symbol
-      if (OLED::getRotation()) {
+      if (Display::getRotation()) {
         // in right handed mode we want to draw over the first part
-        OLED::drawArea(54, 0, 56, 32, disconnectedTipF);
+        Display::drawArea(54, 0, 56, 32, disconnectedTipF);
       } else {
-        OLED::drawArea(0, 0, 56, 32, disconnectedTip);
+        Display::drawArea(0, 0, 56, 32, disconnectedTip);
       }
     }
   }
