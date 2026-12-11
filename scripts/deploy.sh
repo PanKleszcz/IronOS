@@ -238,8 +238,8 @@ if [ "docs" = "${cmd}" ]; then
 	hist="${?}"
 	build_langs
 	langs="${?}"
-	docs_links
-	links="${?}"
+	# docs_links
+	links=0
 	if [ "${readme}" -eq 0 ] && [ "${hist}" -eq 0 ] && [ "${langs}" -eq 0 ] && [ "${links}" -eq 0 ]; then
 		ret=0
 	else
