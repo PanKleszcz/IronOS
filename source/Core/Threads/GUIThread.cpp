@@ -45,18 +45,34 @@ OperatingMode guiHandleDraw(void) {
   Display::clearScreen(); // Clear ready for render pass
   // Read button state
   ButtonState buttons = getButtonState();
+#ifdef DISPLAY_OFF_HYSTERESIS_C
+  // Set while the display is off for inactivity
+  static bool displayIdleOff = false;
+#endif
   // Enforce screen on if buttons pressed, movement, hot tip etc
   if (buttons != BUTTON_NONE) {
     Display::setDisplayState(Display::DisplayState::ON);
   } else {
     // Buttons are none; check if we can sleep display
     uint32_t tipTemp = TipThermoModel::getTipInC();
-    if ((tipTemp < 50) && getSettingValue(SettingsOptions::Sensitivity) &&
+#ifdef DISPLAY_OFF_HYSTERESIS_C
+    // Off below 50C, back on at 50C + hysteresis, so noise near 50C does not make the display blink
+    const uint32_t displayOffTemp = displayIdleOff ? 50 + DISPLAY_OFF_HYSTERESIS_C : 50;
+#else
+    const uint32_t displayOffTemp = 50;
+#endif
+    if ((tipTemp < displayOffTemp) && getSettingValue(SettingsOptions::Sensitivity) &&
         (((xTaskGetTickCount() - lastMovementTime) > MOVEMENT_INACTIVITY_TIME) && ((xTaskGetTickCount() - lastButtonTime) > BUTTON_INACTIVITY_TIME))) {
       Display::setDisplayState(Display::DisplayState::OFF);
       setStatusLED(LED_OFF);
+#ifdef DISPLAY_OFF_HYSTERESIS_C
+      displayIdleOff = true;
+#endif
     } else {
       Display::setDisplayState(Display::DisplayState::ON);
+#ifdef DISPLAY_OFF_HYSTERESIS_C
+      displayIdleOff = false;
+#endif
     }
     if (currentOperatingMode != OperatingMode::Soldering && currentOperatingMode != OperatingMode::SolderingProfile) {
       // Not in soldering mode, so set this based on temp

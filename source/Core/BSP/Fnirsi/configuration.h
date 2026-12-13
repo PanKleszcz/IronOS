@@ -196,6 +196,7 @@
 #endif
 #define TIP_RESISTANCE_MEASURE       // Show the measured tip resistance in the debug menu
 #define TIP_RESISTANCE_MEASURE_COLD // Full current pulse at boot, can reset a weak supply
+#define DISPLAY_OFF_HYSTERESIS_C    5 // Display turns off below 50C and back on at 55C
 
 #define FLASH_LOGOADDR      (0x08000000 + (122 * 1024)) // 2KB, ends at 0x0801F000
 #define SETTINGS_START_PAGE (0x08000000 + (120 * 1024))
