@@ -193,8 +193,8 @@ def get_debug_menu(macros: frozenset = frozenset()) -> List[str]:
     ] + extra_items
 
 
-def get_accel_names_list() -> List[str]:
-    return [
+def get_accel_names_list(macros: frozenset = frozenset()) -> List[str]:
+    names = [
         "Scanning",
         "None",
         "MMA8652FC",
@@ -205,6 +205,10 @@ def get_accel_names_list() -> List[str]:
         "GPIO",
         "LIS2 CLONE",
     ]
+    # Only on models with this driver, its glyphs are not used elsewhere
+    if "ACCEL_KXTJ3" in macros:
+        names += ["KXTJ3"]
+    return names
 
 
 def get_power_source_list() -> List[str]:
@@ -365,7 +369,7 @@ def get_letter_counts(defs: dict, lang: dict, build_version: str) -> Dict:
     big_font_messages.append("°")
 
     small_font_messages.extend(get_debug_menu(BUILD_MACROS))
-    small_font_messages.extend(get_accel_names_list())
+    small_font_messages.extend(get_accel_names_list(BUILD_MACROS))
     small_font_messages.extend(get_power_source_list())
 
     # collapse all strings down into the composite letters and store totals for these
@@ -1294,7 +1298,7 @@ def get_translation_common_text(
     # accel names
     translation_common_text += "const char* AccelTypeNames[] = {\n"
 
-    for c in get_accel_names_list():
+    for c in get_accel_names_list(BUILD_MACROS):
         translation_common_text += (
             f'\t "{convert_string(small_symbol_conversion_table, c)}",//{c} \n'
         )

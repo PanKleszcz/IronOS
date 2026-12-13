@@ -19,10 +19,6 @@ void     I2CInit();
 uint16_t getADCVin(uint8_t sample);
 // Called from the frame timer interrupt in the measurement window, with the heater off
 void sampleADC();
-// Sets the requested CH224K output voltage, 9/12/15/20 V
-void setCH224KVoltage(uint8_t volts);
-// True once Power.cpp has found the voltage the charger delivers
-bool CH224KVoltageSettled();
 void armMovementInterrupt();
 #ifdef __cplusplus
 }

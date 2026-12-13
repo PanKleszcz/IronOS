@@ -30,6 +30,8 @@ jobs:
             "Si012ProMax",
             "TS101",
             "HS01",
+            "HS02A",
+            "HS02B",
           ]
       fail-fast: true
 

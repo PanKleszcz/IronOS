@@ -124,6 +124,20 @@ MODEL_CONFIG: Dict[str, ModelConfig] = {
         flash_ranges=((0x00000000, 0x0002F000),),
         ram_ranges=((0x20003800, 0x20008000),),
     ),
+    # FNIRSI HS-02A / HS-02B (N32L403). The app region starts after the
+    # bootloader and ends at the settings page.
+    "HS02A": ModelConfig(
+        flash_total=98 * 1024,
+        ram_total=24 * 1024,
+        flash_ranges=((0x08005800, 0x0801E000),),
+        ram_ranges=((0x20000000, 0x20006000),),
+    ),
+    "HS02B": ModelConfig(
+        flash_total=98 * 1024,
+        ram_total=24 * 1024,
+        flash_ranges=((0x08005800, 0x0801E000),),
+        ram_ranges=((0x20000000, 0x20006000),),
+    ),
 }
 
 SECTION_RE = re.compile(

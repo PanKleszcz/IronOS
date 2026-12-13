@@ -20,11 +20,13 @@ bool sanitiseSettings();
  * Used to constrain the QC 3.0 Voltage selection to suit hardware.
  * We allow a little overvoltage for users who want to push it
  */
+#ifndef QC_VOLTAGE_MAX
 #ifdef POW_QC_20V
 #define QC_VOLTAGE_MAX 220
 #else
 #define QC_VOLTAGE_MAX 140
 #endif /* POW_QC_20V */
+#endif
 
 // char (*__kaboom)[sizeof(systemSettingsType)] = 1; // Uncomment to print size at compile time
 volatile systemSettingsType systemSettings;

@@ -15,6 +15,29 @@ OperatingMode handleHomeButtons(const ButtonState buttons, guiContext *cxt) {
   case BUTTON_NONE:
     // Do nothing
     break;
+#ifdef HAS_OK_BUTTON
+  // OK opens settings. Up or Down starts soldering, long Up or Down opens the temperature adjust.
+  // Holding both opens the debug menu.
+  case BUTTON_BOTH_LONG:
+    cxt->transitionMode = TransitionAnimation::Down;
+    return OperatingMode::DebugMenuReadout;
+  case BUTTON_F_LONG:
+  case BUTTON_B_LONG:
+    cxt->transitionMode = TransitionAnimation::Left;
+    return OperatingMode::TemperatureAdjust;
+  case BUTTON_F_SHORT:
+  case BUTTON_B_SHORT:
+    if (!isTipDisconnected()) {
+      bool detailedView   = getSettingValue(SettingsOptions::DetailedIDLE) && getSettingValue(SettingsOptions::DetailedSoldering);
+      cxt->transitionMode = detailedView ? TransitionAnimation::None : TransitionAnimation::Left;
+      return OperatingMode::Soldering;
+    }
+    break;
+  case BUTTON_OK_SHORT:
+  case BUTTON_OK_LONG:
+    cxt->transitionMode = TransitionAnimation::Right;
+    return OperatingMode::SettingsMenu;
+#else
   case BUTTON_BOTH:
     break;
 
@@ -46,6 +69,7 @@ OperatingMode handleHomeButtons(const ButtonState buttons, guiContext *cxt) {
     cxt->transitionMode = TransitionAnimation::Right;
     return OperatingMode::SettingsMenu;
     break;
+#endif
   default:
     break;
   }
@@ -59,10 +83,10 @@ OperatingMode drawHomeScreen(const ButtonState buttons, guiContext *cxt) {
   uint32_t tipTemp = TipThermoModel::getTipInC();
 
   // Setup LCD Cursor location
-  if (OLED::getRotation()) {
-    OLED::setCursor(50, 0);
+  if (Display::getRotation()) {
+    Display::setCursor(50, 0);
   } else {
-    OLED::setCursor(-1, 0);
+    Display::setCursor(-1, 0);
   }
   if (getSettingValue(SettingsOptions::DetailedIDLE)) {
     ui_draw_homescreen_detailed(tipTemp);

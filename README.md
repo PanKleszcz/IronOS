@@ -36,6 +36,8 @@ _This firmware does **NOT** support the USB port while running for changing sett
 |      Sequre T55      | ❌  | ❌  | ✔️  |     ❌      | ❌  |    N/A    |          ✔️          |           Full OLED resolution not yet supported.            |
 |     FNIRSI HS-01     | ❌  | ❌  | ✔️  |     ❌      | ❌  |    ❌     |                      | HW missing cold-junction sensor. Not PD current limit aware. |
 |   KAIWEETS KETS02    | ❌  | ❌  | ✔️  |     ❌      | ❌  |    ❌     |                      |                Same hardware as FNIRSI HS-01.                |
+|    FNIRSI HS-02A     | ❌  | ❌  | ✔️  |     ❌      | ❌  |    ✔️     |                      |            C245 tips. Not PD current limit aware.            |
+|    FNIRSI HS-02B     | ❌  | ❌  | ✔️  |     ❌      | ❌  |    ✔️     |                      |            C210 tips. Not PD current limit aware.            |
 |    Miniware TS80P    | ❌  | ✔️  | ✔️  |     ❌      | ❌  |    N/A    |          ✔️          |                                                              |
 |    Miniware TS100    | ✔️  | ❌  | ❌  |     ❌      | ❌  |    ❌     |        ❌\*\*        |                                                              |
 |    Miniware TS80     | ❌  | ✔️  | ❌  |     ❌      | ❌  |    N/A    |       ❌\*\*\*       |                                                              |

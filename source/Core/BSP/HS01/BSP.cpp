@@ -2,6 +2,7 @@
 
 #include "BSP.h"
 #include "BootLogo.h"
+#include "CH224K.hpp"
 #include "I2C_Wrapper.hpp"
 #include "IRQ.h"
 #include "Pins.h"
@@ -48,8 +49,8 @@ void setStatusLED(const enum StatusLED state) { (void)state; }
 void setBuzzer(bool on) { (void)on; }
 
 uint8_t preStartChecks() {
-  // Keep the heater off until the CH224K voltage is stable (refer to Power.cpp)
-  return CH224KVoltageSettled() ? 1 : 0;
+  // Keep the heater off until the CH224K voltage is stable
+  return CH224K::isSettled() ? 1 : 0;
 }
 uint8_t preStartChecksDone() { return 1; }
 

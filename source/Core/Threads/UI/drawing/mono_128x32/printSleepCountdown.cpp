@@ -1,6 +1,6 @@
 #include "Buttons.hpp"
 #include "OperatingModeUtilities.h"
-#ifdef OLED_128x32
+#if defined(OLED_128x32) && !defined(LCD_160x80)
 extern TickType_t lastMovementTime;
 #ifndef NO_SLEEP_MODE
 void printCountdownUntilSleep(int sleepThres) {
@@ -11,11 +11,11 @@ void printCountdownUntilSleep(int sleepThres) {
   TickType_t lastEventTime = lastButtonTime < lastMovementTime ? lastMovementTime : lastButtonTime;
   TickType_t downCount     = sleepThres - xTaskGetTickCount() + lastEventTime;
   if (downCount > (99 * TICKS_SECOND)) {
-    OLED::printNumber(downCount / 60000 + 1, 2, FontStyle::SMALL);
-    OLED::print(SmallSymbolMinutes, FontStyle::SMALL);
+    Display::printNumber(downCount / 60000 + 1, 2, FontStyle::SMALL);
+    Display::print(SmallSymbolMinutes, FontStyle::SMALL);
   } else {
-    OLED::printNumber(downCount / 1000 + 1, 2, FontStyle::SMALL);
-    OLED::print(SmallSymbolSeconds, FontStyle::SMALL);
+    Display::printNumber(downCount / 1000 + 1, 2, FontStyle::SMALL);
+    Display::print(SmallSymbolSeconds, FontStyle::SMALL);
   }
 }
 #endif

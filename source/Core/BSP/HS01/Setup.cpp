@@ -5,8 +5,10 @@
  */
 #include "Setup.h"
 #include "BSP.h"
+#include "FreeRTOS.h"
 #include "Pins.h"
 #include "history.hpp"
+#include "task.h"
 #include <stdint.h>
 
 #define ADC_FILTER_LEN 4
@@ -38,18 +40,15 @@ static void setupGPIO() {
   PFIC_EnableIRQ(GPIO_A_IRQn);
   GPIOA_ModeCfg(VIN_Pin | TIP_TEMP_Pin, GPIO_ModeIN_Floating);
 
-  // Request 20 V at boot; Power.cpp goes to a lower voltage if the charger does not supply 20 V
-  setCH224KVoltage(20);
+  // Request 20 V until CH224K::update() applies the setting
+  setCH224KPins(true, false);
   GPIOA_ModeCfg(CH224K_CFG2_Pin | CH224K_CFG3_Pin, GPIO_ModeOut_PP_5mA);
 
   GPIOB_SetBits(OLED_RESET_Pin);
   GPIOB_ModeCfg(OLED_RESET_Pin, GPIO_ModeOut_PP_5mA);
 }
 
-// CH224K with CFG1 tied low: CFG2/CFG3 = 0/0 9 V, 0/1 12 V, 1/1 15 V, 1/0 20 V (same mapping the stock menu uses)
-void setCH224KVoltage(uint8_t volts) {
-  const bool cfg2 = volts >= 15;
-  const bool cfg3 = volts == 12 || volts == 15;
+void setCH224KPins(bool cfg2, bool cfg3) {
   if (cfg2) {
     GPIOA_SetBits(CH224K_CFG2_Pin);
   } else {
@@ -121,7 +120,10 @@ void sampleADC() {
 uint16_t getADCVin(uint8_t sample) {
   static history<uint16_t, ADC_FILTER_LEN> filter = {{0}, 0, 0};
   if (sample) {
+    // The PID and power tasks both sample
+    taskENTER_CRITICAL();
     filter.update(vinADCSum);
+    taskEXIT_CRITICAL();
   }
   return filter.average();
 }

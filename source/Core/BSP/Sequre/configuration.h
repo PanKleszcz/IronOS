@@ -243,7 +243,7 @@
 #define PROFILE_SUPPORT 1 // Soldering Profiles
 #define OLED_128x32     1 // Larger OLED
 // OLED_128x32_DENSE_UI is set per language by build.sh (all but CJK): 45K of flash, see the S60P note
-#define OLED_FLIP                 1 // Mounted upside down
+#define DISPLAY_FLIP              1 // Mounted upside down
 #define POW_PD_EXT                1 // Older HUB238
 #define USB_PD_EPR_WATTAGE        0 /*No EPR*/
 #define DEBUG_POWER_MENU_BUTTON_B 1
@@ -370,7 +370,7 @@
 
 #define OLED_128x32
 #define OLED_128x32_DENSE_UI 1
-#define OLED_FLIP            1 // Mounted upside down
+#define DISPLAY_FLIP         1 // Mounted upside down
 #define GPIO_VIBRATION
 #define POW_PD_EXT         0
 #define USB_PD_EPR_WATTAGE 0 /*No EPR*/

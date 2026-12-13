@@ -30,6 +30,9 @@ ButtonState getButtonState() {
   uint8_t           currentState;
   currentState = (getButtonA()) << 0;
   currentState |= (getButtonB()) << 1;
+#ifdef HAS_OK_BUTTON
+  currentState |= (getButtonOK()) << 2;
+#endif
 
   if (currentState) {
     lastButtonTime = xTaskGetTickCount();
@@ -46,6 +49,12 @@ ButtonState getButtonState() {
         return BUTTON_F_LONG;
       } else if (currentState == 0x02) {
         return BUTTON_B_LONG;
+#ifdef HAS_OK_BUTTON
+      } else if (currentState == 0x04) {
+        return BUTTON_OK_LONG;
+      } else if (currentState != 0x03) {
+        return BUTTON_NONE; // OK combined with other buttons is ignored
+#endif
       } else {
         return BUTTON_BOTH_LONG; // Both being held case
       }
@@ -73,6 +82,12 @@ ButtonState getButtonState() {
           retVal = BUTTON_F_SHORT;
         } else if (previousState == 0x02) {
           retVal = BUTTON_B_SHORT;
+#ifdef HAS_OK_BUTTON
+        } else if (previousState == 0x04) {
+          retVal = BUTTON_OK_SHORT;
+        } else if (previousState != 0x03) {
+          retVal = BUTTON_NONE; // OK combined with other buttons is ignored
+#endif
         } else {
           retVal = BUTTON_BOTH; // Both being held case
         }
